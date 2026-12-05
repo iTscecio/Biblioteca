@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ButtonLink, EmptyState, PageHeader } from '../components/ui'
 import { BookCover } from '../components/BookCover'
 import { BookRow } from '../components/BookRow'
@@ -15,6 +15,7 @@ import { SORTS, SORT_LABELS, sortBooks, type SortKey } from '../lib/sort'
 import { pluralBooks } from '../lib/text'
 import { withViewTransition } from '../lib/viewTransition'
 import './pages.css'
+import './search.css'
 
 const VIEWS = ['scaffali', 'griglia', 'elenco'] as const
 type View = (typeof VIEWS)[number]
@@ -30,8 +31,22 @@ export function LibraryPage() {
   const [sort, setSortState] = useState<SortKey>(() => getPref('lib.sort', SORTS, 'recenti'))
   const [sortOpen, setSortOpen] = useState(false)
   const [confirmSamples, setConfirmSamples] = useState(false)
+  // «Mostrami dov'è» (IMPR-006): /libreria?trova=<id> apre gli scaffali e illumina il dorso.
+  const [params, setParams] = useSearchParams()
+  const findId = params.get('trova') ?? undefined
+  const found = findId ? books?.find((b) => b.id === findId) : undefined
+  const shownView: View = found ? 'scaffali' : view
+
+  useEffect(() => {
+    if (!found) return
+    const t = setTimeout(() => {
+      document.getElementById(`spine-${found.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 450)
+    return () => clearTimeout(t)
+  }, [found])
 
   const setView = (v: View) => {
+    if (findId) setParams({}, { replace: true })
     setPref('lib.view', v)
     withViewTransition(() => setViewState(v))
   }
@@ -52,7 +67,7 @@ export function LibraryPage() {
         title="Libreria"
         subtitle={`${pluralBooks(books.length)}${units.length ? ` · ${units.length} ${units.length === 1 ? 'mobile' : 'mobili'}` : ''}`}
         aside={
-          books.length > 0 && view !== 'scaffali' ? (
+          books.length > 0 && shownView !== 'scaffali' ? (
             <button type="button" className="sort-btn pressable" onClick={() => setSortOpen(true)} aria-label={`Ordina: ${SORT_LABELS[sort]}`}>
               <Icon name="sort" size={16} />
               {SORT_LABELS[sort]}
@@ -69,9 +84,13 @@ export function LibraryPage() {
         </EmptyState>
       ) : (
         <>
+          <Link to="/cerca" state={{ focus: true }} className="quick-search pressable">
+            <Icon name="search" size={18} /> Cerca nella libreria
+          </Link>
+
           <div className="segmented" role="group" aria-label="Vista">
             {VIEWS.map((v) => (
-              <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>
+              <button key={v} type="button" aria-pressed={shownView === v} onClick={() => setView(v)}>
                 {VIEW_LABELS[v]}
               </button>
             ))}
@@ -86,9 +105,23 @@ export function LibraryPage() {
             </div>
           )}
 
-          {view === 'scaffali' && <ShelfView key="scaffali" books={books} units={units} rooms={rooms} />}
+          {found && (
+            <div className="found-banner" role="status">
+              <Icon name="pin" size={22} />
+              <span>
+                <b>{found.title}</b> è qui:
+                <br />
+                {locationLabel(found, units, rooms) ?? 'Senza posizione'}
+              </span>
+              <button type="button" aria-label="Chiudi" onClick={() => setParams({}, { replace: true })}>
+                ×
+              </button>
+            </div>
+          )}
 
-          {view === 'griglia' && (
+          {shownView === 'scaffali' && <ShelfView key={found ? `trova-${found.id}` : 'scaffali'} books={books} units={units} rooms={rooms} highlightId={found?.id} />}
+
+          {shownView === 'griglia' && (
             <ul className="cover-grid">
               {sorted.map((b) => (
                 <li key={b.id}>
@@ -102,7 +135,7 @@ export function LibraryPage() {
             </ul>
           )}
 
-          {view === 'elenco' && (
+          {shownView === 'elenco' && (
             <ul className="book-list">
               {sorted.map((b) => (
                 <li key={b.id}>

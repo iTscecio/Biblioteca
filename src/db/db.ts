@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { Book, Cover, Meta, Room, Unit } from './types'
+import type { Book, Cover, Meta, Room, SavedFilter, Unit } from './types'
 
 /** Database locale (IndexedDB) dell'app: i dati restano sull'iPhone. */
 export class BibliotecaDB extends Dexie {
@@ -8,6 +8,7 @@ export class BibliotecaDB extends Dexie {
   units!: EntityTable<Unit, 'id'>
   covers!: EntityTable<Cover, 'id'>
   meta!: EntityTable<Meta, 'key'>
+  savedFilters!: EntityTable<SavedFilter, 'id'>
 
   constructor(name = 'biblioteca') {
     super(name)
@@ -17,6 +18,10 @@ export class BibliotecaDB extends Dexie {
       units: 'id, roomId, order',
       covers: 'id',
       meta: 'key',
+    })
+    // 0.4.0: filtri salvati
+    this.version(2).stores({
+      savedFilters: 'id, createdAt',
     })
   }
 }

@@ -43,3 +43,7 @@ export function useObjectUrl(blob: Blob | undefined): string | undefined {
   }, [blob])
   return url
 }
+
+export function useSavedFilters() {
+  return useLiveQuery(() => db.savedFilters.orderBy('createdAt').reverse().toArray(), [])
+}

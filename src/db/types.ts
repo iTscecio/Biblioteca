@@ -70,6 +70,15 @@ export interface Cover {
   createdAt: number
 }
 
+/** Combinazione di ricerca e filtri salvata con un nome (IMPR-008). */
+export interface SavedFilter {
+  id: string
+  name: string
+  query: string
+  filters: import('../lib/search').SearchFilters
+  createdAt: number
+}
+
 export interface Meta {
   key: string
   value: unknown

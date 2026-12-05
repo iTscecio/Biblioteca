@@ -85,6 +85,11 @@ export function BookDetailPage() {
           </span>
           <Icon name="chevron" size={16} />
         </button>
+        {where && (
+          <Link to={`/libreria?trova=${book.id}`} className="btn btn--soft btn--block pressable">
+            <Icon name="pin" size={18} /> Mostrami dov'è
+          </Link>
+        )}
 
         {shownFacts.length > 0 && (
           <dl className="facts card">
