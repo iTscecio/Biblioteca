@@ -8,11 +8,14 @@ import { App } from './App'
 import { ToastProvider } from './components/Toast'
 import { requestPersistentStorage } from './lib/storage'
 import { ensureFirstRun } from './db/sample'
+import { setupUpdates } from './components/UpdatePrompt'
 
 // Chiede a Safari di non cancellare i dati dell'app quando lo spazio scarseggia.
 void requestPersistentStorage()
 // Al primo avvio: struttura di partenza e libri di esempio (rimovibili).
 void ensureFirstRun().catch(() => {})
+// Service worker: offline e avviso quando esce una nuova versione.
+setupUpdates()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

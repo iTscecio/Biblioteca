@@ -1,0 +1,276 @@
+/* Angolo lettura (IMPR-005) */
+.corner-scene {
+  --wall: #efe4d2;
+  --glow: rgba(240, 150, 70, 0.3);
+  --plaque: #fffdf8;
+  --mantel: #8b6142;
+  --stone: #d8c7a6;
+  --chair: #b5573a;
+  --chair-dark: #97452d;
+  --case-paper: #f6eedf;
+  --floor: #a57a55;
+  --skirting: #8b6142;
+  position: relative;
+  display: block;
+  height: 382px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--wall);
+  isolation: isolate;
+}
+@media (prefers-color-scheme: dark) {
+  .corner-scene {
+    --wall: #2a211a;
+    --glow: rgba(240, 140, 60, 0.42);
+    --plaque: #33291f;
+    --mantel: #7a5536;
+    --stone: #4a3d33;
+    --chair: #8c3b2e;
+    --chair-dark: #6e2c21;
+    --case-paper: #3a2e24;
+    --floor: #3b2817;
+    --skirting: #4a321f;
+  }
+}
+
+.corner-scene__glow {
+  position: absolute;
+  left: -60px;
+  bottom: -40px;
+  width: 330px;
+  height: 300px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--glow), transparent);
+  animation: corner-glow 3s ease-in-out infinite;
+  z-index: -1;
+}
+.corner-scene__plaque {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 18px 10px;
+  border-radius: 12px;
+  background: var(--plaque);
+  border: 1px solid var(--c-line);
+  text-align: center;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
+  white-space: nowrap;
+}
+.corner-scene__count {
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.corner-scene__label {
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+}
+.corner-scene__floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 54px;
+  background: var(--floor);
+  border-top: 4px solid var(--skirting);
+}
+.corner-scene__cta {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: rgba(250, 246, 238, 0.92);
+  color: #2b2118;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Camino */
+.fireplace {
+  position: absolute;
+  left: 16px;
+  bottom: 54px;
+  width: 150px;
+  height: 196px;
+}
+.fireplace__mantel {
+  position: absolute;
+  left: -8px;
+  right: -8px;
+  top: 0;
+  height: 18px;
+  border-radius: 4px;
+  background: var(--mantel);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.15);
+  z-index: 1;
+}
+.fireplace__decor {
+  position: absolute;
+  left: 36px;
+  top: -30px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+.fireplace__decor span {
+  display: block;
+  width: 8px;
+  border-radius: 1px;
+}
+.fireplace__decor .fireplace__plant {
+  width: 22px;
+  height: 16px;
+  margin-left: 30px;
+  border-radius: 11px 11px 2px 2px;
+  background: #6e9480;
+}
+.fireplace__stone {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 18px;
+  bottom: 0;
+  background: var(--stone);
+}
+.fireplace__box {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  top: 46px;
+  bottom: 0;
+  border-radius: 56px 56px 0 0;
+  background: #1e140d;
+  overflow: hidden;
+}
+.flame {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  border-radius: 50% 50% 45% 45% / 62% 62% 38% 38%;
+  transform-origin: 50% 100%;
+  animation: flame-flicker 1.6s ease-in-out infinite;
+}
+.flame--1 { width: 74px; height: 92px; background: #d9542f; animation-duration: 1.9s; }
+.flame--2 { width: 54px; height: 76px; background: #ee8a3c; margin-left: -18px; animation-duration: 1.4s; animation-delay: -0.3s; }
+.flame--3 { width: 46px; height: 64px; background: #f39a42; margin-left: 20px; animation-duration: 1.7s; animation-delay: -0.8s; }
+.flame--4 { width: 30px; height: 44px; background: #ffd27a; animation-duration: 1.2s; animation-delay: -0.5s; }
+.fireplace__embers {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 0;
+  height: 14px;
+  border-radius: 7px 7px 0 0;
+  background: #8a2e1c;
+  animation: ember-pulse 2.2s ease-in-out infinite;
+}
+.log {
+  position: absolute;
+  bottom: 6px;
+  height: 12px;
+  border-radius: 6px;
+}
+.log--l { left: 16px; width: 64px; background: #5a3a22; transform: rotate(-8deg); }
+.log--r { right: 14px; width: 60px; background: #6b4a2f; transform: rotate(9deg); }
+.spark {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 2px;
+  background: #ffd27a;
+  animation: spark-rise 2.4s ease-out infinite;
+}
+.spark--1 { left: 40px; bottom: 40px; --dx: -10px; }
+.spark--2 { left: 56px; bottom: 46px; --dx: 8px; animation-delay: -0.9s; }
+.spark--3 { left: 48px; bottom: 36px; --dx: 14px; animation-delay: -1.7s; animation-duration: 2.9s; }
+
+/* Poltrona */
+.armchair {
+  position: absolute;
+  left: 168px;
+  bottom: 54px;
+  width: 86px;
+  height: 100px;
+}
+.armchair span {
+  position: absolute;
+  display: block;
+}
+.armchair__back { left: 6px; right: 6px; bottom: 20px; height: 58px; border-radius: 26px 26px 8px 8px; background: var(--chair); }
+.armchair__arm { width: 22px; bottom: 14px; height: 48px; border-radius: 11px; background: var(--chair-dark); }
+.armchair__arm--l { left: 0; }
+.armchair__arm--r { right: 0; }
+.armchair__seat { left: 14px; right: 14px; bottom: 14px; height: 22px; border-radius: 8px; background: var(--chair-dark); }
+.armchair__book { left: 28px; bottom: 30px; width: 30px; height: 8px; border-radius: 2px; background: #faf6ee; transform: rotate(-6deg); }
+.armchair__leg { bottom: 0; width: 6px; height: 14px; background: #4a321f; }
+.armchair__leg--l { left: 10px; }
+.armchair__leg--r { right: 10px; }
+
+/* Libreria in miniatura */
+.mini-case {
+  position: absolute;
+  right: 16px;
+  bottom: 54px;
+  width: 76px;
+  height: 220px;
+  padding: 6px;
+  border-radius: 4px 4px 0 0;
+  background: #8b6142;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.mini-case__shelf {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  padding: 0 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--case-paper);
+}
+.mini-case__shelf span {
+  display: block;
+  border-radius: 1px 1px 0 0;
+}
+
+@keyframes flame-flicker {
+  0%, 100% { transform: translateX(-50%) scale(1, 1) skewX(0); }
+  25% { transform: translateX(-52%) scale(0.94, 1.07) skewX(-3deg); }
+  50% { transform: translateX(-49%) scale(1.04, 0.95) skewX(2deg); }
+  75% { transform: translateX(-51%) scale(0.97, 1.05) skewX(-1deg); }
+}
+@keyframes ember-pulse {
+  0%, 100% { opacity: 0.65; }
+  50% { opacity: 1; }
+}
+@keyframes spark-rise {
+  0% { transform: translate(0, 0); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translate(var(--dx), -70px); opacity: 0; }
+}
+@keyframes corner-glow {
+  0%, 100% { opacity: 0.75; }
+  45% { opacity: 1; }
+  70% { opacity: 0.85; }
+}
+
+/* «Riduci movimento»: il fuoco resta acceso ma fermo, le scintille spariscono. */
+@media (prefers-reduced-motion: reduce) {
+  .flame,
+  .fireplace__embers,
+  .corner-scene__glow {
+    animation: none !important;
+  }
+  .flame { transform: translateX(-50%); }
+  .spark { display: none; }
+}

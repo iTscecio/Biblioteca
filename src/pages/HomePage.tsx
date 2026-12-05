@@ -1,57 +1,28 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ButtonLink, EmptyState, PageHeader, SpineRow } from '../components/ui'
+import { ButtonLink, EmptyState, PageHeader } from '../components/ui'
 import { BookCover } from '../components/BookCover'
 import { Icon } from '../components/Icon'
-import { useBooks, useUnits } from '../db/hooks'
+import { ReadingCorner } from '../components/ReadingCorner'
+import { useBooks } from '../db/hooks'
 import { isInstalled } from '../lib/storage'
 import { greeting } from '../lib/greeting'
-import { pluralBooks } from '../lib/text'
 import './pages.css'
 
 export function HomePage() {
   const books = useBooks()
-  const units = useUnits()
   const [installed] = useState(isInstalled)
   const [hello] = useState(() => greeting(new Date().getHours()))
-  const count = books?.length ?? 0
-  const recent = books?.slice(0, 6) ?? []
-  const shelves = units?.length ?? 0
+  const recent = books?.slice(0, 8) ?? []
 
   return (
     <>
       <PageHeader eyebrow={`${hello},`} title="La tua biblioteca" />
 
-      <Link to="/libreria" className="hero pressable" aria-label={`Apri la libreria: ${pluralBooks(count)}`}>
-        <div className="hero__top">
-          <div>
-            <p className="hero__label">Libri catalogati</p>
-            <p key={count} className="hero__count pop">
-              {books ? count : '…'}
-            </p>
-          </div>
-          <p className="hero__note">{shelves > 0 ? `${shelves} ${shelves === 1 ? 'mobile' : 'mobili'}` : 'La libreria è pronta'}</p>
-        </div>
-        <div className="hero__shelf">
-          <SpineRow faded={count === 0} />
-        </div>
-        <div className="hero__plank" />
-      </Link>
+      <ReadingCorner count={books?.length} />
 
-      <div className="quick">
-        <Link to="/libro/nuovo" className="quick__item quick__item--primary pressable">
-          <Icon name="pen" size={26} />
-          <span>Aggiungi un libro a mano</span>
-        </Link>
-        <div className="quick__item quick__item--soon" aria-disabled="true">
-          <Icon name="camera" size={26} />
-          <span>Fotografa una mensola</span>
-          <span className="badge">In arrivo · 0.5.0</span>
-        </div>
-      </div>
-
-      {books && count === 0 && (
-        <EmptyState title="Iniziamo dal primo libro" text="Bastano titolo e autore. Il resto puoi aggiungerlo quando vuoi.">
+      {books && books.length === 0 && (
+        <EmptyState title="Iniziamo dal primo libro" text="Tocca Aggiungi, qui sotto, per inserire il primo libro: bastano titolo e autore.">
           <ButtonLink to="/libro/nuovo" icon="plus">
             Aggiungi un libro
           </ButtonLink>
@@ -69,8 +40,8 @@ export function HomePage() {
           <ul className="recent__list stagger">
             {recent.map((b) => (
               <li key={b.id}>
-                <Link to={`/libro/${b.id}`} className="recent__item pressable">
-                  <BookCover book={b} size="m" />
+                <Link to={`/libro/${b.id}`} viewTransition className="recent__item pressable">
+                  <BookCover book={b} size="m" transitionName={`cover-${b.id}`} />
                   <span className="recent__title">{b.title}</span>
                 </Link>
               </li>

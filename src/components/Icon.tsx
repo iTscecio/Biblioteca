@@ -58,6 +58,7 @@ const paths = {
   ),
   trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
   back: <path d="m15 6-6 6 6 6" />,
+  sort: <path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" />,
   copies: (
     <>
       <rect x="8" y="3" width="12" height="16" rx="1.5" />

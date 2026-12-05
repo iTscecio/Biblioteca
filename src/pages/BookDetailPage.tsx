@@ -61,7 +61,7 @@ export function BookDetailPage() {
           </Link>
         </div>
         <div className="detail__head page-enter">
-          <BookCover book={book} size="l" />
+          <BookCover book={book} size="l" transitionName={`cover-${book.id}`} />
           <div className="detail__titles">
             <h1>{book.title}</h1>
             <p className="detail__author">{book.author}</p>

@@ -344,3 +344,45 @@
   background: var(--c-wood);
   color: var(--c-on-wood);
 }
+
+/* Libreria: ordinamento */
+.sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--c-line);
+  background: var(--c-surface);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sort-list {
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--c-line);
+  background: var(--c-surface);
+}
+.sort-list__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 54px;
+  padding: 0 16px;
+  border: 0;
+  border-top: 1px solid var(--c-surface-2);
+  background: none;
+  font-size: 16px;
+  text-align: left;
+}
+.sort-list__item:first-child {
+  border-top: 0;
+}
+.sort-list__item[aria-checked='true'] {
+  font-weight: 600;
+  color: var(--c-green);
+}

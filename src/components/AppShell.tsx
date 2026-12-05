@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { TabBar } from './TabBar'
+import { UpdatePrompt } from './UpdatePrompt'
 
 function useScrollTopOnNavigate() {
   const { pathname } = useLocation()
@@ -17,6 +18,7 @@ export function AppShell() {
   return (
     <div className="shell">
       <main className="shell__main">
+        <UpdatePrompt />
         <div key={pathname} className="page-enter">
           <Outlet />
         </div>

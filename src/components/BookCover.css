@@ -62,3 +62,11 @@
 .cover--l .cover__author {
   font-size: 9px;
 }
+
+.cover--fluid {
+  width: 100%;
+  padding: 10px 8px;
+}
+.cover--fluid .cover__title {
+  font-size: 13px;
+}

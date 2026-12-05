@@ -7,8 +7,8 @@ import { READING_LABELS } from '../db/types'
 export function BookRow({ book, where }: { book: Book; where?: string }) {
   const meta = [book.genre, book.readingStatus && READING_LABELS[book.readingStatus]].filter(Boolean).join(' · ')
   return (
-    <Link to={`/libro/${book.id}`} className="book-row pressable">
-      <BookCover book={book} size="s" />
+    <Link to={`/libro/${book.id}`} viewTransition className="book-row pressable">
+      <BookCover book={book} size="s" transitionName={`cover-${book.id}`} />
       <span className="book-row__text">
         <span className="book-row__title">{book.title}</span>
         <span className="book-row__author">

@@ -22,18 +22,24 @@ export function coverColors(title: string): [string, string] {
 
 type Props = {
   book: Pick<Book, 'title' | 'author' | 'coverId'>
-  size?: 's' | 'm' | 'l'
+  size?: 's' | 'm' | 'l' | 'fluid'
   /** URL già pronto (per esempio l'anteprima nel modulo). */
   src?: string
+  /** Nome per la transizione animata tra schermate (la copertina «vola» al nuovo posto). */
+  transitionName?: string
 }
 
 /** Copertina: la foto se c'è, altrimenti una copertina tipografica con titolo e autore. */
-export function BookCover({ book, size = 'm', src }: Props) {
+export function BookCover({ book, size = 'm', src, transitionName }: Props) {
   const saved = useCoverUrl(src ? undefined : book.coverId)
   const url = src ?? saved
   const [bg, fg] = coverColors(book.title || '?')
   return (
-    <span className={`cover cover--${size}`} style={url ? undefined : { background: bg, color: fg }} aria-hidden="true">
+    <span
+      className={`cover cover--${size}`}
+      style={{ ...(url ? {} : { background: bg, color: fg }), ...(transitionName ? { viewTransitionName: transitionName } : {}) }}
+      aria-hidden="true"
+    >
       {url ? (
         <img src={url} alt="" className="cover__img" />
       ) : (

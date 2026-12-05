@@ -48,10 +48,10 @@ describe('navigazione', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'La tua biblioteca' })).toBeInTheDocument()
   })
 
-  it('dalla Home si apre il modulo per aggiungere un libro', () => {
+  it('l’angolo lettura della Home apre la libreria', () => {
     renderAt('/')
-    fireEvent.click(screen.getByRole('link', { name: /Aggiungi un libro a mano/ }))
-    expect(screen.getByRole('heading', { level: 1, name: 'Nuovo libro' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('link', { name: /Apri la libreria/ }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Libreria' })).toBeInTheDocument()
   })
 
   it('il modulo non mostra la barra in basso', () => {
