@@ -4,7 +4,7 @@ La libreria di casa in tasca: una web app per iPhone per catalogare i libri, anc
 
 ## Provarla
 
-Apri il sito pubblicato con **Safari** su iPhone → **Condividi** → **Aggiungi alla schermata Home**.
+Apri **https://itscecio.github.io/Biblioteca/** con **Safari** su iPhone → **Condividi** → **Aggiungi alla schermata Home**.
 
 ## Sviluppo
 
