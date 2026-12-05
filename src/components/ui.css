@@ -316,7 +316,7 @@ select.input {
   transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
 .segmented button[aria-pressed='true'] {
-  background: var(--c-surface);
+  background: var(--c-seg-on);
   color: var(--c-text);
   font-weight: 600;
   box-shadow: 0 1px 3px var(--c-shadow);
@@ -455,4 +455,19 @@ select.input {
 @media (prefers-color-scheme: dark) {
   .update-banner { background: #f2eadc; color: #1c1712; }
   .update-banner__btn { background: #1c1712; color: #f2eadc; }
+}
+
+/* Due contatori: uno sotto l'altro sul telefono, affiancati sugli schermi larghi (bug #001) */
+.stepper-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+@media (min-width: 520px) {
+  .stepper-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.stepper {
+  min-width: 0;
 }

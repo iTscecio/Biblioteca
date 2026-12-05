@@ -143,7 +143,7 @@ export function StructurePage() {
                     </div>
 
                     {u.kind !== 'mensola' && (
-                      <div className="grid-2">
+                      <div className="stepper-pair">
                         <Stepper name="colonne" label="Colonne" value={u.cols} min={1} max={MAX_COLS} onChange={(v) => change(u, { cols: v })} />
                         <Stepper name="ripiani" label="Ripiani" value={u.rows} min={1} max={MAX_ROWS} onChange={(v) => change(u, { rows: v })} />
                       </div>
@@ -313,7 +313,7 @@ function AddUnitSheet({ open, onClose, onAdd }: { open: boolean; onClose: () => 
         </label>
         {kind !== 'mensola' && (
           <>
-            <div className="grid-2">
+            <div className="stepper-pair">
               <Stepper name="colonne" label="Colonne" value={cols} min={1} max={MAX_COLS} onChange={setCols} />
               <Stepper name="ripiani" label="Ripiani" value={rows} min={1} max={MAX_ROWS} onChange={setRows} />
             </div>
