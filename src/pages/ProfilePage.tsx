@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react'
-import { ComingSoon, PageHeader } from '../components/ui'
+import { Link } from 'react-router-dom'
+import { PageHeader } from '../components/ui'
 import { Icon } from '../components/Icon'
+import { ConfirmSheet } from '../components/Sheet'
+import { useToast } from '../components/Toast'
+import { useBooks, useRooms, useUnits } from '../db/hooks'
+import { removeSamples } from '../db/sample'
 import { getStorageState, isInstalled, requestPersistentStorage, type StorageState } from '../lib/storage'
 import { APP_NAME, APP_VERSION } from '../lib/version'
 import './pages.css'
@@ -13,7 +18,13 @@ const STORAGE_TEXT: Record<StorageState, string> = {
 
 export function ProfilePage() {
   const [storage, setStorage] = useState<StorageState | null>(null)
-  const installed = isInstalled()
+  const [installed] = useState(isInstalled)
+  const [confirmSamples, setConfirmSamples] = useState(false)
+  const books = useBooks()
+  const rooms = useRooms()
+  const units = useUnits()
+  const toast = useToast()
+  const samples = books?.filter((b) => b.sample).length ?? 0
 
   useEffect(() => {
     let alive = true
@@ -24,12 +35,51 @@ export function ProfilePage() {
   }, [])
 
   async function protect() {
-    setStorage(await requestPersistentStorage())
+    const s = await requestPersistentStorage()
+    setStorage(s)
+    toast(s === 'persistente' ? 'Dati protetti' : 'Safari non ha concesso la protezione: riprova dall’app installata')
   }
 
   return (
     <>
       <PageHeader title="Profilo" subtitle="Impostazioni e gestione dell'app" />
+
+      <div className="stats">
+        <div className="card stats__item">
+          <b>{books?.length ?? '…'}</b>
+          <span>libri</span>
+        </div>
+        <div className="card stats__item">
+          <b>{rooms?.length ?? '…'}</b>
+          <span>{rooms?.length === 1 ? 'stanza' : 'stanze'}</span>
+        </div>
+        <div className="card stats__item">
+          <b>{units?.length ?? '…'}</b>
+          <span>{units?.length === 1 ? 'mobile' : 'mobili'}</span>
+        </div>
+      </div>
+
+      <section className="settings">
+        <h2 className="settings__title">La mia libreria</h2>
+        <Link to="/struttura" className="option option--link pressable">
+          <span className="option__icon">
+            <Icon name="shelves" size={22} />
+          </span>
+          <span className="option__body">
+            <span className="option__title">Struttura della libreria</span>
+            <span className="option__text">Stanze, mobili, vani e mensole</span>
+          </span>
+          <Icon name="chevron" size={18} />
+        </Link>
+        {samples > 0 && (
+          <div className="card settings__list">
+            <button type="button" className="settings__row settings__row--action" onClick={() => setConfirmSamples(true)}>
+              <span>Togli i libri di esempio</span>
+              <span className="status">{samples}</span>
+            </button>
+          </div>
+        )}
+      </section>
 
       <section className="settings">
         <h2 className="settings__title">Questo iPhone</h2>
@@ -56,7 +106,7 @@ export function ProfilePage() {
       </section>
 
       {!installed && (
-        <details className="card install" open>
+        <details className="card install">
           <summary>
             <span className="install__title">Come metterla sulla schermata Home</span>
             <Icon name="chevron" size={18} className="install__chev" />
@@ -76,14 +126,22 @@ export function ProfilePage() {
         </details>
       )}
 
-      <section className="settings">
-        <h2 className="settings__title">La mia libreria</h2>
-        <ComingSoon icon="shelves" title="Struttura della libreria" text="Stanze, mobili, vani e mensole" version="0.2.0" />
-      </section>
-
       <p className="about">
         {APP_NAME} · versione {APP_VERSION}
       </p>
+
+      <ConfirmSheet
+        open={confirmSamples}
+        title="Togliere i libri di esempio?"
+        confirmLabel="Togli gli esempi"
+        message="Verranno tolti solo i libri di esempio. I libri che hai aggiunto tu, le stanze e i mobili restano."
+        onCancel={() => setConfirmSamples(false)}
+        onConfirm={async () => {
+          const n = await removeSamples()
+          setConfirmSamples(false)
+          toast(n === 1 ? 'Tolto 1 libro di esempio' : `Tolti ${n} libri di esempio`)
+        }}
+      />
     </>
   )
 }

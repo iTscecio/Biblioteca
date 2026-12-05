@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { ComingSoon, PageHeader, SpineRow } from '../components/ui'
 import { Icon } from '../components/Icon'
 import './pages.css'
@@ -6,6 +7,17 @@ export function AddPage() {
   return (
     <>
       <PageHeader title="Aggiungi libri" subtitle="Scegli il modo più comodo." />
+
+      <Link to="/libro/nuovo" className="option option--main pressable">
+        <span className="option__icon option__icon--warm">
+          <Icon name="pen" size={22} />
+        </span>
+        <span className="option__body">
+          <span className="option__title">Inserisci a mano</span>
+          <span className="option__text">Bastano titolo e autore</span>
+        </span>
+        <Icon name="chevron" size={18} />
+      </Link>
 
       <section className="photo-card" aria-labelledby="photo-title">
         <div className="photo-card__frame" aria-hidden="true">
@@ -22,12 +34,8 @@ export function AddPage() {
         <p className="photo-card__text">
           Riconosceremo più libri nella stessa foto. Prima di salvarli li controllerai tu, uno per uno.
         </p>
-        <p className="photo-card__hint">
-          <Icon name="camera" size={18} /> Fotocamera o galleria dell'iPhone
-        </p>
       </section>
 
-      <ComingSoon icon="pen" title="Inserisci a mano" text="Bastano titolo e autore" version="0.2.0" />
       <ComingSoon icon="barcode" title="Dal codice ISBN" text="Inquadri il codice a barre sul retro" version="0.6.0" />
     </>
   )

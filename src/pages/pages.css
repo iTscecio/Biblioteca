@@ -198,3 +198,149 @@
   font-size: 13px;
   color: var(--c-muted);
 }
+
+/* Home: azioni rapide */
+.quick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.quick__item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 108px;
+  padding: 16px;
+  border-radius: 18px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.quick__item--primary {
+  background: var(--c-green);
+  color: var(--c-on-green);
+}
+.quick__item--soon {
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
+  color: var(--c-text-2);
+}
+.quick__item--soon svg {
+  color: var(--c-muted);
+}
+.quick__item--soon .badge {
+  align-self: flex-start;
+}
+
+/* Home: ultimi inseriti */
+.recent {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.recent__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.recent__list {
+  list-style: none;
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 4px var(--gutter) 8px;
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--gutter);
+  scrollbar-width: none;
+}
+.recent__list::-webkit-scrollbar {
+  display: none;
+}
+.recent__item {
+  width: 92px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  scroll-snap-align: start;
+}
+.recent__title {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* Libreria: elenco */
+.book-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.book-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--c-line);
+}
+.book-row > svg {
+  color: var(--c-muted);
+  flex-shrink: 0;
+}
+.book-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.book-row__title {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.book-row__author {
+  font-size: 13px;
+  color: var(--c-text-2);
+}
+.book-row__meta {
+  font-size: 12px;
+  color: var(--c-muted);
+}
+.book-row__where {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-green);
+}
+.book-row__where.is-none {
+  color: var(--c-accent-text);
+}
+.soon-note {
+  text-align: center;
+  font-size: 13px;
+  color: var(--c-muted);
+}
+
+/* Aggiungi */
+.option--main {
+  border-color: transparent;
+  box-shadow: 0 4px 14px var(--c-shadow);
+}
+.option > svg:last-child {
+  color: var(--c-muted);
+}
+.option__icon--warm {
+  background: var(--c-accent-soft);
+  color: var(--c-accent-text);
+}
+.option--link .option__icon {
+  background: var(--c-wood);
+  color: var(--c-on-wood);
+}

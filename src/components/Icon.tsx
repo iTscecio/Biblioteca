@@ -50,6 +50,21 @@ const paths = {
     </>
   ),
   check: <path d="m5 12 5 5 9-10" />,
+  pin: (
+    <>
+      <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" />
+      <circle cx="12" cy="9.5" r="2.5" />
+    </>
+  ),
+  trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
+  back: <path d="m15 6-6 6 6 6" />,
+  copies: (
+    <>
+      <rect x="8" y="3" width="12" height="16" rx="1.5" />
+      <path d="M5 7v13a1 1 0 0 0 1 1h10" />
+    </>
+  ),
+  sparkle: <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18" />,
 } as const
 
 export type IconName = keyof typeof paths
