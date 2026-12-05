@@ -1,0 +1,70 @@
+/* Biblioteca — colori, caratteri e misure.
+   Avorio e beige come base, legno, verde bosco come secondario, terracotta per gli accenti. */
+
+:root {
+  color-scheme: light dark;
+
+  --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+  --font-body: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+
+  /* Chiaro */
+  --c-bg: #faf6ee;
+  --c-surface: #fffdf8;
+  --c-surface-2: #efe6d6;
+  --c-paper: #efe4d2;
+  --c-line: #e4d9c6;
+  --c-text: #2b2118;
+  --c-text-2: #5c5045;
+  --c-muted: #6e6255;
+  --c-wood: #6b4a2f;
+  --c-wood-light: #8b6142;
+  --c-wood-dark: #4a321f;
+  --c-on-wood: #faf6ee;
+  --c-on-wood-2: #e8d9c0;
+  --c-green: #2f5d46;
+  --c-green-soft: #e6eee8;
+  --c-on-green: #faf6ee;
+  --c-accent: #b5573a;
+  --c-accent-text: #a44a2f;
+  --c-accent-soft: #f6e3da;
+  --c-on-accent: #ffffff;
+  --c-tab-idle: #7a6c5d;
+  --c-shadow: rgba(43, 33, 24, 0.14);
+
+  --radius-s: 10px;
+  --radius-m: 14px;
+  --radius-l: 20px;
+  --tap: 44px;
+  --gutter: 20px;
+  --tabbar-h: 64px;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-bg: #1c1712;
+    --c-surface: #26201a;
+    --c-surface-2: #332a21;
+    --c-paper: #2e261e;
+    --c-line: #3d3329;
+    --c-text: #f2eadc;
+    --c-text-2: #d3c6b3;
+    --c-muted: #b4a693;
+    --c-wood: #5a3e27;
+    --c-wood-light: #7a5536;
+    --c-wood-dark: #3b2817;
+    --c-on-wood: #f7efe2;
+    --c-on-wood-2: #e2cfb2;
+    --c-green: #8cc2a3;
+    --c-green-soft: #24382d;
+    --c-on-green: #13241b;
+    --c-accent: #e08463;
+    --c-accent-text: #ef9a7a;
+    --c-accent-soft: #3e271e;
+    --c-on-accent: #1c1712;
+    --c-tab-idle: #a89a86;
+    --c-shadow: rgba(0, 0, 0, 0.4);
+  }
+}
