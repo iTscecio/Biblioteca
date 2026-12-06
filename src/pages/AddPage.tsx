@@ -19,7 +19,7 @@ export function AddPage() {
         <Icon name="chevron" size={18} />
       </Link>
 
-      <section className="photo-card" aria-labelledby="photo-title">
+      <Link to="/foto" className="photo-card pressable" aria-labelledby="photo-title">
         <div className="photo-card__frame" aria-hidden="true">
           <SpineRow count={14} />
           <span className="corner corner--tl" />
@@ -28,13 +28,13 @@ export function AddPage() {
           <span className="corner corner--br" />
         </div>
         <div className="photo-card__head">
-          <h2 id="photo-title">Fotografa una mensola</h2>
-          <span className="badge badge--on-dark">In arrivo · 0.5.0</span>
+          <h2 id="photo-title">Fotografa un vano</h2>
+          <span className="badge badge--on-dark">Più libri insieme</span>
         </div>
         <p className="photo-card__text">
-          Riconosceremo più libri nella stessa foto. Prima di salvarli li controllerai tu, uno per uno.
+          L’app legge i dorsi e li cerca nel catalogo. Prima di salvarli li controlli tu, uno per uno.
         </p>
-      </section>
+      </Link>
 
       <ComingSoon icon="barcode" title="Dal codice ISBN" text="Inquadri il codice a barre sul retro" version="0.6.0" />
     </>

@@ -15,3 +15,17 @@ export function setPref(key: string, value: string): void {
     // Spazio pieno o navigazione privata: pazienza, si userà il valore predefinito.
   }
 }
+
+/** Preferenza a forma di oggetto (es. l'ultimo vano fotografato). */
+export function getJsonPref<T>(key: string, fallback: T): T {
+  try {
+    const v = localStorage.getItem(`biblioteca.${key}`)
+    return v ? (JSON.parse(v) as T) : fallback
+  } catch {
+    return fallback
+  }
+}
+
+export function setJsonPref(key: string, value: unknown): void {
+  setPref(key, JSON.stringify(value))
+}
