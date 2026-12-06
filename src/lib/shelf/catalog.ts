@@ -9,13 +9,16 @@ type Doc = { key: string; title: string; author_name?: string[]; editions?: { do
 
 export class CatalogError extends Error {}
 
+/** Il catalogo a volte lascia un punto o spazi in fondo («Cuore.»). */
+const tidy = (s: string) => s.replace(/[\s.,;:/]+$/, '').trim()
+
 function toCandidate(d: Doc): Candidate | null {
   const authors = d.author_name ?? []
   if (!d.title || !authors.length) return null
   const ed = d.editions?.docs?.[0]?.title
   // Si mostra il titolo dell'edizione italiana quando c'è («La storia infinita», non «Die unendliche Geschichte»).
-  const title = ed || d.title
-  return { key: d.key, title, author: authors[0], authors, altTitles: ed && ed !== d.title ? [d.title] : [] }
+  const title = tidy(ed || d.title)
+  return { key: d.key, title, author: tidy(authors[0]), authors, altTitles: ed && ed !== d.title ? [d.title] : [] }
 }
 
 async function query(q: string, signal?: AbortSignal): Promise<Candidate[]> {
