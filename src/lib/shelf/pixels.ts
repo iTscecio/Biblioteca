@@ -112,12 +112,14 @@ export function detectSpines(img: Pixels): SpineBox[] {
     }
     prof[x] = n ? hits / n : 0
   }
-  // Righe scure (l'ombra tra due libri): la colonna è più scura di entrambi i lati.
+  // Righe scure (l'ombra tra due libri): la colonna è più scura di entrambi i lati,
+  // quasi per tutta l'altezza (le lettere scure di un titolo invece si fermano prima).
+  const yShade = Math.round(y1 - bookH * 0.88)
   const shade = new Float32Array(width)
   for (let x = 4; x < width - 4; x++) {
     let hits = 0
     let n = 0
-    for (let y = ya; y < yb; y += 2) {
+    for (let y = yShade; y < yb; y += 2) {
       const r = y * width
       const c = Math.min(gray[r + x], gray[r + x - 1], gray[r + x + 1])
       if (c < Math.min(gray[r + x - 4], gray[r + x + 4]) - 8) hits++
@@ -167,7 +169,7 @@ export function detectSpines(img: Pixels): SpineBox[] {
   const merged: Strip[] = []
   for (const s of strips) {
     const prev = merged[merged.length - 1]
-    if (prev && prev.x1 === s.x0 && colorDist(prev.color, s.color) < 18 && shadeNear(s.x0) < 0.45) {
+    if (prev && prev.x1 === s.x0 && colorDist(prev.color, s.color) < 18 && shadeNear(s.x0) < 0.62) {
       prev.x1 = s.x1
       prev.detail = Math.max(prev.detail, s.detail)
       continue

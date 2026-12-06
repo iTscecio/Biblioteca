@@ -153,7 +153,7 @@ export function judge(read: string, candidates: Candidate[]): Verdict {
   const strongOf = (g: Group) => {
     const b = g.best
     const titleLen = coreTitle(b.c.title).length
-    return b.title >= 0.85 && (b.author >= 0.8 || (titleLen >= 10 && b.cover >= 0.6))
+    return b.title >= 0.85 && (b.author >= 0.8 || (titleLen >= 14 && b.cover >= 0.6))
   }
   const strong = groups.filter(strongOf)
   // Se qualcuno ha anche l'autore giusto, contano solo quelli.

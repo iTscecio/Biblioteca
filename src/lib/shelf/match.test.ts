@@ -48,3 +48,10 @@ describe('pulizia della lettura', () => {
     expect(cleanRead('IL BARONE RAMPANTE\\LO CALVINO')).toBe('IL BARONE RAMPANTE LO CALVINO')
   })
 })
+
+describe('mai un libro sbagliato', () => {
+  it('solo il nome dell’autore sul dorso non diventa un libro con quel titolo', () => {
+    const v = judge('ITALO SVEVO', [{ key: 'x', title: 'Italo Svevo.', author: 'Bruno Maier', authors: ['Bruno Maier'], altTitles: [] }])
+    expect(v.status).toBe('chk')
+  })
+})
