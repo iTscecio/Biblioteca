@@ -90,7 +90,7 @@ export function BookDetailPage() {
           <Icon name="chevron" size={16} />
         </button>
         {where && (
-          <Link to={`/libreria?trova=${book.id}`} className="btn btn--soft btn--block pressable">
+          <Link to={`/libreria?trova=${book.id}`} state={{ from: 'page' }} className="btn btn--soft btn--block pressable">
             <Icon name="pin" size={18} /> Mostrami dov'è
           </Link>
         )}

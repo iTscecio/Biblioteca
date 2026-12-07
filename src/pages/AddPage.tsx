@@ -1,31 +1,36 @@
 import { Link } from 'react-router-dom'
-import { PageHeader } from '../components/ui'
-import { Icon } from '../components/Icon'
-import './pages.css'
+import { SectionHeader } from '../components/SectionHeader'
+import './sections.css'
 
 export function AddPage() {
   return (
-    <>
-      <PageHeader title="Aggiungi libri" subtitle="Scegli il modo più comodo." />
+    <div className="section section--fill">
+      <SectionHeader id="aggiungi" title="Aggiungi un libro" />
 
       <Link to="/codici" className="scan-card pressable">
         <span className="scan-card__art" aria-hidden="true">
-          <span />
+          <span className="scan-card__book">
+            <i />
+            <i />
+            <i />
+            <i />
+            <span className="scan-card__code">
+              <span className="scan-card__bars" />
+              <span className="scan-card__line" />
+            </span>
+          </span>
         </span>
         <span className="scan-card__title">Inquadra i codici</span>
-        <span className="scan-card__text">Il codice a barre sul retro, un libro dopo l’altro. Vanno bene anche i libri dei club.</span>
+        <span className="scan-card__text">Un libro dopo l’altro, dal codice sul retro. Vanno bene anche i libri dei club.</span>
       </Link>
 
-      <Link to="/libro/nuovo" className="option option--link pressable">
-        <span className="option__icon option__icon--warm">
-          <Icon name="pen" size={22} />
-        </span>
-        <span className="option__body">
-          <span className="option__title">Inserisci a mano</span>
-          <span className="option__text">Bastano titolo e autore</span>
-        </span>
-        <Icon name="chevron" size={18} />
+      <Link to="/libro/nuovo" className="paper-card">
+        <span className="paper-card__title">Inserisci a mano</span>
+        <span className="paper-card__row">Titolo</span>
+        <span className="paper-card__row">Autore</span>
+        <span className="paper-card__row">Dove si trova</span>
+        <span className="paper-card__hole" aria-hidden="true" />
       </Link>
-    </>
+    </div>
   )
 }

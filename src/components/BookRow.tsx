@@ -4,7 +4,7 @@ import { Icon } from './Icon'
 import type { Book } from '../db/types'
 import { READING_LABELS } from '../db/types'
 
-export function BookRow({ book, where }: { book: Book; where?: string }) {
+export function BookRow({ book, where, showWhere = false }: { book: Book; where?: string; showWhere?: boolean }) {
   const meta = [book.genre, book.readingStatus && READING_LABELS[book.readingStatus]].filter(Boolean).join(' · ')
   return (
     <Link to={`/libro/${book.id}`} viewTransition className="book-row pressable">
@@ -16,7 +16,7 @@ export function BookRow({ book, where }: { book: Book; where?: string }) {
           {book.copies > 1 && ` · ${book.copies} copie`}
         </span>
         {meta && <span className="book-row__meta">{meta}</span>}
-        <span className={`book-row__where${where ? '' : ' is-none'}`}>{where ?? 'Senza posizione'}</span>
+        {(where || showWhere) && <span className={`book-row__where${where ? '' : ' is-none'}`}>{where ?? 'Senza posizione'}</span>}
       </span>
       <Icon name="chevron" size={18} />
     </Link>

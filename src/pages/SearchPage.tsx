@@ -1,18 +1,32 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { BookCover } from '../components/BookCover'
 import { Icon } from '../components/Icon'
+import { SectionHeader } from '../components/SectionHeader'
 import { ConfirmSheet, Sheet } from '../components/Sheet'
 import { useToast } from '../components/Toast'
-import { ButtonLink, EmptyState, PageHeader } from '../components/ui'
+import { ButtonLink, EmptyState } from '../components/ui'
 import { locationLabel } from '../db/books'
 import { useBooks, useRooms, useSavedFilters, useUnits } from '../db/hooks'
 import { deleteFilter, saveFilter } from '../db/savedFilters'
 import { READING_LABELS, type Book, type ReadingStatus, type SavedFilter } from '../db/types'
 import { addRecent, clearRecent, getRecent, removeRecent } from '../lib/recent'
 import { AGE_FILTERS, describeFilters, hasActiveFilters, searchBooks, type SearchFilters, type SearchResult } from '../lib/search'
-import { ageLabel, pluralBooks } from '../lib/text'
+import { pluralBooks } from '../lib/text'
 import './search.css'
+import './sections.css'
+
+/** Colori dei libri-genere: dorso e scritta. */
+const GENRE_COLORS = [
+  ['#8a2f3a', '#ffffff'],
+  ['#e3b04b', '#2b2118'],
+  ['#3f6c8c', '#ffffff'],
+  ['#2f5d46', '#ffffff'],
+  ['#6b4a2f', '#ffffff'],
+  ['#e9dcc3', '#2b2118'],
+  ['#a94e32', '#ffffff'],
+  ['#4a3347', '#ffffff'],
+]
 
 // La ricerca resta com'era quando torni da una scheda (solo durante la sessione).
 const SESSION_KEY = 'biblioteca.ricerca'
@@ -40,8 +54,6 @@ export function SearchPage() {
   const saved = useSavedFilters()
   const toast = useToast()
   const navigate = useNavigate()
-  const location = useLocation()
-  const inputRef = useRef<HTMLInputElement>(null)
 
   const [query, setQueryState] = useState(() => loadSession().q)
   const [filters, setFiltersState] = useState<SearchFilters>(() => loadSession().f)
@@ -68,11 +80,6 @@ export function SearchPage() {
     setFilters({ ...filters, [key]: same ? undefined : value })
   }
 
-  // Dalla barra della Libreria si arriva con la tastiera già aperta.
-  useEffect(() => {
-    if ((location.state as { focus?: boolean } | null)?.focus) inputRef.current?.focus()
-  }, [location.state])
-
   const outcome = useMemo(() => searchBooks(books ?? [], query, filters, units ?? [], rooms ?? []), [books, query, filters, units, rooms])
   const active = query.trim().length > 0 || hasActiveFilters(filters)
 
@@ -90,18 +97,23 @@ export function SearchPage() {
     return [...count.entries()].sort((a, b) => b[1] - a[1]).map(([g]) => g)
   }, [books])
 
-  if (!books) return <PageHeader title="Cerca" />
+  if (!books)
+    return (
+      <div className="section">
+        <SectionHeader id="cerca" title="Cerca" />
+      </div>
+    )
 
   if (books.length === 0) {
     return (
-      <>
-        <PageHeader title="Cerca" />
+      <div className="section">
+        <SectionHeader id="cerca" title="Cerca" />
         <EmptyState title="Ritrova ogni libro in un attimo" text="Prima servono dei libri da cercare: aggiungi il primo.">
           <ButtonLink to="/libro/nuovo" icon="plus" variant="secondary">
             Aggiungi un libro
           </ButtonLink>
         </EmptyState>
-      </>
+      </div>
     )
   }
 
@@ -111,7 +123,7 @@ export function SearchPage() {
 
   const showWhere = (b: Book) => {
     setRecent(addRecent(query))
-    if (b.unitId && units?.some((u) => u.id === b.unitId)) navigate(`/libreria?trova=${b.id}`)
+    if (b.unitId && units?.some((u) => u.id === b.unitId)) navigate(`/libreria?trova=${b.id}`, { state: { from: 'page' } })
     else {
       toast('Questo libro non ha ancora una posizione: sceglila dalla scheda')
       navigate(`/libro/${b.id}`)
@@ -119,18 +131,17 @@ export function SearchPage() {
   }
 
   return (
-    <>
-      <PageHeader title="Cerca" />
+    <div className="section">
+      <SectionHeader id="cerca" title="Cerca" />
 
       <div className="search-box">
         <Icon name="search" size={20} />
         <input
-          ref={inputRef}
           type="search"
           inputMode="search"
           enterKeyHint="search"
           aria-label="Cerca nella libreria"
-          placeholder="Titolo, autore, editore, ISBN, note…"
+          placeholder="Titolo, autore, note…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget.blur(), setRecent(addRecent(query)))}
@@ -145,14 +156,23 @@ export function SearchPage() {
         )}
       </div>
 
-      <div className="filter-rows">
-        <div className="chip-row" role="group" aria-label="Genere">
-          {genres.map((g) => (
-            <button key={g} type="button" className="chip pressable" aria-pressed={filters.genre === g} onClick={() => toggle('genre', g)}>
-              {g}
-            </button>
-          ))}
+      {genres.length > 0 && (
+        <div className="genre-shelf">
+          <div className={`genre-shelf__books${filters.genre ? ' has-choice' : ''}`} role="group" aria-label="Genere">
+            {genres.map((g, i) => {
+              const [background, color] = GENRE_COLORS[i % GENRE_COLORS.length]
+              return (
+                <button key={g} type="button" aria-pressed={filters.genre === g} onClick={() => toggle('genre', g)} style={{ background, color, height: Math.min(178, Math.max(134, g.length * 9.5 + 34) + ((i * 7) % 4) * 6) }}>
+                  <span>{g}</span>
+                </button>
+              )
+            })}
+          </div>
+          <div className="genre-shelf__plank" />
         </div>
+      )}
+
+      <div className="filter-rows">
         <div className="chip-row" role="group" aria-label="Fascia d’età">
           {AGE_FILTERS.map((a) => (
             <button key={a.id} type="button" className="chip pressable" aria-pressed={filters.age === a.id} onClick={() => toggle('age', a.id)}>
@@ -180,7 +200,7 @@ export function SearchPage() {
         )}
       </div>
 
-      {!active ? (
+      {!active && (recent.length > 0 || (saved && saved.length > 0)) && (
         <div className="search-idle stagger">
           {recent.length > 0 && (
             <section>
@@ -233,17 +253,15 @@ export function SearchPage() {
               </ul>
             </section>
           )}
-          {recent.length === 0 && (!saved || saved.length === 0) && (
-            <p className="search-hint">Scrivi una parola o tocca un gettone: i risultati si aggiornano subito. Puoi cercare anche nelle tue note.</p>
-          )}
         </div>
-      ) : (
-        <section className="results" aria-live="polite">
-          <p className="results__count">{outcome.results.length === 1 ? '1 risultato' : `${outcome.results.length} risultati`}</p>
+      )}
+
+      <section className="results">
+          <p className="results__count" role="status">{pluralBooks(outcome.results.length)}</p>
           {outcome.correctedTo && <p className="results__fix">Risultati anche per «{outcome.correctedTo}»</p>}
-          <ul className="results__list">
+          <ul className="cover-grid">
             {outcome.results.map((r) => (
-              <ResultRow key={r.book.id} r={r} where={locationLabel(r.book, units, rooms, { withSlot: false })} onWhere={() => showWhere(r.book)} onOpen={() => setRecent(addRecent(query))} />
+              <ResultCard key={r.book.id} r={r} where={locationLabel(r.book, units, rooms, { withRoom: false, withSlot: false })} onWhere={() => showWhere(r.book)} onOpen={() => setRecent(addRecent(query))} />
             ))}
           </ul>
           {outcome.results.length === 0 && <p className="search-hint">Nessun libro corrisponde. Prova a togliere un filtro o a scrivere meno parole.</p>}
@@ -253,7 +271,6 @@ export function SearchPage() {
             </button>
           )}
         </section>
-      )}
 
       <MoreFilters
         open={moreOpen}
@@ -288,33 +305,33 @@ export function SearchPage() {
           setToDelete(null)
         }}
       />
-    </>
+    </div>
   )
 }
 
-function ResultRow({ r, where, onWhere, onOpen }: { r: SearchResult; where?: string; onWhere: () => void; onOpen: () => void }) {
+function ResultCard({ r, where, onWhere, onOpen }: { r: SearchResult; where?: string; onWhere: () => void; onOpen: () => void }) {
   const b = r.book
-  const meta = [b.author, b.genre, ageLabel(b.ageMin, b.ageMax)].filter(Boolean).join(' · ')
   return (
     <li className="result">
-      <Link to={`/libro/${b.id}`} viewTransition className="result__main pressable" onClick={onOpen}>
-        <BookCover book={b} size="s" transitionName={`cover-${b.id}`} />
-        <span className="result__text">
-          <span className="result__title">{b.title}</span>
-          <span className="result__meta">{meta}</span>
-          {r.note && (
-            <span className="result__note">
-              «{r.note[0]}
-              <mark>{r.note[1]}</mark>
-              {r.note[2]}»
-            </span>
-          )}
-          <span className={`result__where${where ? '' : ' is-none'}`}>{where ?? 'Senza posizione'}</span>
-        </span>
+      <Link to={`/libro/${b.id}`} className="cover-grid__item pressable" onClick={onOpen}>
+        <BookCover book={b} size="fluid" />
+        <span className="cover-grid__title">{b.title}</span>
+        {r.note && (
+          <span className="result__note">
+            «{r.note[0]}
+            <mark>{r.note[1]}</mark>
+            {r.note[2]}»
+          </span>
+        )}
       </Link>
-      <button type="button" className="result__pin pressable" aria-label={`Mostrami dov'è «${b.title}»`} onClick={onWhere}>
-        <Icon name="pin" size={20} />
-      </button>
+      {where ? (
+        <button type="button" className="result__pin pressable" aria-label={`Mostrami dov'è «${b.title}»`} onClick={onWhere}>
+          <Icon name="pin" size={16} />
+          <span>{where}</span>
+        </button>
+      ) : (
+        <span className="result__none">Senza posizione</span>
+      )}
     </li>
   )
 }

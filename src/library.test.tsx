@@ -51,9 +51,13 @@ describe('viste della libreria', () => {
     await addBook({ title: 'Seta', author: 'Alessandro Baricco' })
     renderAt('/libreria')
     expect(await screen.findByRole('heading', { name: 'Libreria a due ante' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Novecento, Alessandro Baricco' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Vano A1: vuoto' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Vano B2: 1 libro' }))
+    expect(within(await screen.findByRole('dialog', { name: 'Vano B2' })).getByRole('link', { name: /Novecento/ })).toBeInTheDocument()
+    fireEvent.click(within(screen.getByRole('group', { name: 'Stanza' })).getByRole('button', { name: 'Senza posizione' }))
     const unplaced = screen.getByRole('region', { name: 'Senza posizione' })
-    expect(within(unplaced).getByRole('link', { name: 'Seta, Alessandro Baricco' })).toBeInTheDocument()
+    fireEvent.click(within(unplaced).getByRole('button', { name: 'Senza posizione: 1 libro' }))
+    expect(within(await screen.findByRole('dialog', { name: 'Senza posizione' })).getByRole('link', { name: /Seta/ })).toBeInTheDocument()
   })
 
   it('ricorda la vista e l’ordinamento scelti', async () => {

@@ -37,7 +37,8 @@ React 19 + TypeScript + Vite · PWA (`vite-plugin-pwa`) · dati salvati sul disp
 | 0.6.0 | Codice a barre e backup | Codici uno dopo l'altro (zxing-wasm), catalogo SBN tramite `supabase/functions/libri`, backup e ripristino |
 | 0.6.1 | Codici più completi | Genere e pagine da SBN, genere ed età per tutta la lista, libri dei club senza ISBN |
 | 0.6.2 | Più semplice, più comoda | Tolta la foto dello scaffale, modifica di più libri, completa dal codice, promemoria del backup |
-| 0.7.0 | Profilo | Elenco per Excel, statistiche, controllo doppioni |
+| 0.7.0 | Nuova grafica | Una schermata principale con quattro sezioni, senza barra in basso |
+| 0.8.0 | Profilo | Elenco per Excel, statistiche, controllo doppioni |
 | 1.0.0 | Prima versione completa | Rifinitura iPhone, accessibilità, prestazioni |
 
 ## Regole

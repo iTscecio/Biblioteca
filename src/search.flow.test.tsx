@@ -32,9 +32,9 @@ describe('sezione Cerca', () => {
     const input = await screen.findByRole('searchbox', { name: 'Cerca nella libreria' })
 
     fireEvent.click(within(screen.getByRole('group', { name: 'Genere' })).getByRole('button', { name: 'Ragazzi' }))
-    expect(await screen.findByText('2 risultati')).toBeInTheDocument()
+    expect(await screen.findByText('2 libri')).toBeInTheDocument()
     fireEvent.click(within(screen.getByRole('group', { name: 'Fascia d’età' })).getByRole('button', { name: '10–14' }))
-    expect(await screen.findByText('1 risultato')).toBeInTheDocument()
+    expect(await screen.findByText('1 libro')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Azzera' }))
     fireEvent.change(input, { target: { value: 'marco' } })
@@ -57,7 +57,7 @@ describe('sezione Cerca', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Azzera' }))
     fireEvent.click(await screen.findByRole('button', { name: /^Per i ragazzi/ }))
-    expect(await screen.findByText('1 risultato')).toBeInTheDocument()
+    expect(await screen.findByText('1 libro')).toBeInTheDocument()
   })
 })
 
@@ -70,7 +70,7 @@ describe('Mostrami dov’è', () => {
     renderAt(`/libreria?trova=${id}`)
     await screen.findByText('Novecento', { selector: '.found-banner b' })
     expect(document.querySelector('.found-banner')?.textContent).toContain('Soggiorno · Libreria a due ante · vano A1')
-    expect(screen.getByRole('link', { name: 'Novecento, Alessandro Baricco' })).toHaveClass('is-found')
+    expect(document.getElementById(`spine-${id}`)).toHaveClass('is-found')
     // La vista scelta dall'utente non cambia
     expect(localStorage.getItem('biblioteca.lib.view')).toBe('elenco')
   })

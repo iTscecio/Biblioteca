@@ -1,13 +1,10 @@
 .shell {
-  min-height: 100dvh;
-}
-
-.shell__main {
   width: 100%;
   max-width: 560px;
+  min-height: 100dvh;
   margin: 0 auto;
-  padding: calc(var(--safe-top) + 24px) max(var(--gutter), env(safe-area-inset-right))
-    calc(var(--tabbar-h) + var(--safe-bottom) + 32px) max(var(--gutter), env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
 }
 
 /* Intestazione */
@@ -365,7 +362,7 @@ select.input {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 16px);
+  bottom: calc(var(--safe-bottom) + 92px);
   z-index: 60;
   display: flex;
   justify-content: center;
@@ -433,7 +430,7 @@ select.input {
   flex: 1;
 }
 .update-banner__btn {
-  min-height: 38px;
+  min-height: var(--tap);
   padding: 0 14px;
   border: 0;
   border-radius: 10px;
@@ -443,8 +440,8 @@ select.input {
   font-weight: 600;
 }
 .update-banner__later {
-  width: 36px;
-  height: 38px;
+  width: var(--tap);
+  height: var(--tap);
   border: 0;
   background: none;
   color: inherit;

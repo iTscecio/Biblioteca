@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { App } from './App'
 import { greeting } from './lib/greeting'
@@ -13,50 +13,30 @@ function renderAt(path: string) {
 }
 
 describe('navigazione', () => {
-  it('mostra le 5 sezioni nella barra in basso', () => {
+  it('mostra le quattro sezioni nella schermata principale, senza barra in basso', () => {
     renderAt('/')
-    const nav = screen.getByRole('navigation', { name: 'Navigazione principale' })
-    const labels = Array.from(nav.querySelectorAll('a')).map((a) => a.textContent)
-    expect(labels).toEqual(['Home', 'Libreria', 'Aggiungi', 'Cerca', 'Profilo'])
+    const links = within(screen.getByRole('navigation', { name: 'Sezioni' })).getAllByRole('link')
+    expect(links.map((a) => a.querySelector('.tile__title')?.textContent)).toEqual(['Libreria', 'Aggiungi', 'Cerca', 'Profilo'])
   })
 
-  it('apre ogni sezione toccando la sua scheda', () => {
+  it('apre ogni sezione dal suo rettangolo e torna indietro', async () => {
     renderAt('/')
-    const nav = screen.getByRole('navigation', { name: 'Navigazione principale' })
-    const go = (name: string) => fireEvent.click(Array.from(nav.querySelectorAll('a')).find((a) => a.textContent === name)!)
-
-    go('Libreria')
-    expect(screen.getByRole('heading', { level: 1, name: 'Libreria' })).toBeInTheDocument()
-    go('Aggiungi')
-    expect(screen.getByRole('heading', { level: 1, name: 'Aggiungi libri' })).toBeInTheDocument()
-    go('Cerca')
-    expect(screen.getByRole('heading', { level: 1, name: 'Cerca' })).toBeInTheDocument()
-    go('Profilo')
-    expect(screen.getByRole('heading', { level: 1, name: 'Profilo' })).toBeInTheDocument()
-    go('Home')
-    expect(screen.getByRole('heading', { level: 1, name: 'La tua biblioteca' })).toBeInTheDocument()
-  })
-
-  it('segna come attiva la sezione aperta', () => {
-    renderAt('/cerca')
-    const active = document.querySelector('.tabbar__item.is-active')
-    expect(active?.textContent).toBe('Cerca')
+    for (const [tile, title] of [
+      ['Libreria', 'Libreria'],
+      ['Aggiungi', 'Aggiungi un libro'],
+      ['Cerca', 'Cerca'],
+      ['Profilo', 'Profilo'],
+    ]) {
+      fireEvent.click(within(screen.getByRole('navigation', { name: 'Sezioni' })).getByRole('link', { name: new RegExp(`^${tile}`) }))
+      expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Torna alla schermata principale' }))
+      expect(await screen.findByRole('heading', { level: 1, name: 'La tua biblioteca' })).toBeInTheDocument()
+    }
   })
 
   it('riporta alla Home un indirizzo sconosciuto', () => {
     renderAt('/non-esiste')
     expect(screen.getByRole('heading', { level: 1, name: 'La tua biblioteca' })).toBeInTheDocument()
-  })
-
-  it('l’angolo lettura della Home apre la libreria', () => {
-    renderAt('/')
-    fireEvent.click(screen.getByRole('link', { name: /Apri la libreria/ }))
-    expect(screen.getByRole('heading', { level: 1, name: 'Libreria' })).toBeInTheDocument()
-  })
-
-  it('il modulo non mostra la barra in basso', () => {
-    renderAt('/libro/nuovo')
-    expect(screen.queryByRole('navigation', { name: 'Navigazione principale' })).toBeNull()
   })
 })
 

@@ -9,6 +9,7 @@
 
   /* Chiaro */
   --c-bg: #faf6ee;
+  --c-page: var(--c-bg);
   --c-surface: #fffdf8;
   --c-surface-2: #efe6d6;
   --c-paper: #efe4d2;
@@ -37,7 +38,6 @@
   --radius-l: 20px;
   --tap: 44px;
   --gutter: 20px;
-  --tabbar-h: 64px;
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -69,4 +69,16 @@
     --c-seg-on: #5c4a39;
     --c-shadow: rgba(0, 0, 0, 0.4);
   }
+}
+
+/* Ogni sezione ha il suo colore di fondo (IMPR-026) */
+:root[data-section='libreria'] { --c-page: #ead9ba; --c-muted: #5c5045; --c-line: #d3bf9b; }
+:root[data-section='aggiungi'] { --c-page: #f0d9cb; }
+:root[data-section='cerca'] { --c-page: #dce7dd; --c-muted: #55504a; --c-line: #c0d0c3; }
+:root[data-section='profilo'] { --c-page: #efe4cf; --c-muted: #5c5045; --c-line: #dccdb0; }
+@media (prefers-color-scheme: dark) {
+  :root[data-section='libreria'] { --c-page: #2c221a; --c-muted: #c4b6a2; --c-line: #4d3f31; --c-surface: #3a2e24; }
+  :root[data-section='aggiungi'] { --c-page: #33231c; --c-surface: #47332a; }
+  :root[data-section='cerca'] { --c-page: #1e2a23; --c-muted: #b9c2b8; --c-line: #3a4a40; --c-surface: #2b3a31; }
+  :root[data-section='profilo'] { --c-page: #2a241e; --c-muted: #c4b6a2; --c-line: #463c31; --c-surface: #393129; }
 }
