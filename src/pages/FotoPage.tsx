@@ -202,7 +202,7 @@ export function FotoPage({ deps }: { deps?: Deps } = {}) {
           </div>
           <p className="foto__privacy">
             <Icon name="shield" size={16} />
-            La foto resta sul tuo iPhone: le scritte le legge l’app. Su internet cerco solo le parole lette, nel catalogo Open Library.
+            La foto resta sul tuo iPhone: le scritte le legge l’app. Su internet cerco solo le parole lette, nei cataloghi delle biblioteche italiane e di Open Library.
           </p>
         </div>
 

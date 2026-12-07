@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ComingSoon, PageHeader, SpineRow } from '../components/ui'
+import { PageHeader, SpineRow } from '../components/ui'
 import { Icon } from '../components/Icon'
 import './pages.css'
 
@@ -36,7 +36,16 @@ export function AddPage() {
         </p>
       </Link>
 
-      <ComingSoon icon="barcode" title="Dal codice ISBN" text="Inquadri il codice a barre sul retro" version="0.6.0" />
+      <Link to="/codici" className="option option--link pressable">
+        <span className="option__icon">
+          <Icon name="barcode" size={22} />
+        </span>
+        <span className="option__body">
+          <span className="option__title">Inquadra i codici</span>
+          <span className="option__text">Il codice a barre sul retro, un libro dopo l’altro</span>
+        </span>
+        <Icon name="chevron" size={18} />
+      </Link>
     </>
   )
 }

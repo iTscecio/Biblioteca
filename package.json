@@ -1,7 +1,7 @@
 {
   "name": "biblioteca",
   "private": true,
-  "version": "0.5.1",
+  "version": "0.6.0",
   "type": "module",
   "scripts": {
     "dev": "node scripts/copy-ocr.mjs && vite",
@@ -19,7 +19,8 @@
     "onnxruntime-web": "1.31.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.7"
+    "react-router-dom": "^7.18.7",
+    "zxing-wasm": "3.1.8"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^8.0.0",

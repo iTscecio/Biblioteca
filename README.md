@@ -34,14 +34,15 @@ React 19 + TypeScript + Vite · PWA (`vite-plugin-pwa`) · dati salvati sul disp
 | 0.4.0 | Ricerca e filtri | Ricerca istantanea e filtri combinabili |
 | 0.5.0 | Foto della mensola | Lettura dei dorsi sul telefono (Tesseract) + catalogo Open Library, revisione prima del salvataggio |
 | 0.5.1 | Foto più precisa | Nuovo lettore sul telefono (PP-OCRv5 con onnxruntime-web), scritte in ogni verso, libri coricati |
-| 0.6.0 | Codice a barre e backup | Scansione ISBN, export CSV/JSON, import |
+| 0.6.0 | Codice a barre e backup | Codici uno dopo l'altro (zxing-wasm), catalogo SBN tramite `supabase/functions/libri`, backup e ripristino |
+| 0.7.0 | Codice a barre ovunque e profilo | Codice nella revisione e nella scheda, promemoria backup, CSV, statistiche, doppioni |
 | 1.0.0 | Prima versione completa | Rifinitura iPhone, accessibilità, prestazioni |
 
 ## Regole
 
 - Titolo e autore sono gli unici campi obbligatori.
 - Il riconoscimento foto non inventa mai dati: ciò che è incerto viene segnalato e completato dall'utente.
-- Nessuna chiave API nel codice dell'app. La foto si legge sul telefono; su internet si cercano solo le parole lette (Open Library).
+- Nessuna chiave API nel codice dell'app. La foto si legge sul telefono; su internet si cercano solo le parole lette (biblioteche italiane SBN e Open Library).
 
 ## Prova vera della lettura dei dorsi
 

@@ -71,7 +71,7 @@ export function fuzzyContains(hay: string, needle: string): number {
   return Math.max(0, 1 - best / n)
 }
 
-type Scored = { c: Candidate; title: number; author: number; cover: number; words: number; score: number }
+type Scored = { c: Candidate; title: number; titleLen: number; author: number; cover: number; words: number; score: number }
 
 function scoreCandidate(read: string, c: Candidate): Scored {
   const hay = compact(read)
@@ -110,7 +110,7 @@ function scoreCandidate(read: string, c: Candidate): Scored {
   // I titoli molto corti («Momo», «Seta») si trovano dentro qualunque scritta: contano meno da soli.
   const short = titleLen <= 5
   const score = title * (short ? 0.45 : 0.6) + author * (short ? 0.4 : 0.25) + cover * 0.15 + words * 0.2
-  return { c, title, author, cover, words, score }
+  return { c, title, titleLen, author, cover, words, score }
 }
 
 const surnameOf = (a: string) => normalizeText(a.split(',')[0].replace(/\(.*?\)/g, '')).split(' ').filter(Boolean).pop() ?? ''
@@ -173,7 +173,9 @@ export function judge(read: string, candidates: Candidate[]): Verdict {
   if (pool.length === 1) {
     const g = pool[0]
     // Rappresentante con l'autore giusto, se il gruppo ne ha uno.
-    const rep = g.members.find((m) => m.author >= 0.8 && m.title >= 0.85)?.c ?? g.rep
+    // Tra «Addicted» e «Addicted to you» vince il titolo più lungo che si legge davvero sul dorso.
+    const good = g.members.filter((m) => m.author >= 0.8 && m.title >= 0.85)
+    const rep = good.length ? good.reduce((a, b) => (b.titleLen * b.title > a.titleLen * a.title ? b : a)).c : g.rep
     return { status: 'ok', match: rep, proposals }
   }
   return { status: 'chk', proposals }

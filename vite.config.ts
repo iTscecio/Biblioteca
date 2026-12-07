@@ -41,6 +41,12 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: { cacheName: 'lettore-scritte-2', expiration: { maxEntries: 10 } },
           },
+          {
+            // Il lettore dei codici a barre: si scarica la prima volta che si inquadra un libro.
+            urlPattern: ({ url }) => url.pathname.includes('/assets/zxing'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'lettore-codici', expiration: { maxEntries: 2 } },
+          },
         ],
         navigateFallback: `${base}index.html`,
       },

@@ -1,5 +1,6 @@
 import type { Candidate } from './match'
-import { readTokens } from './match'
+import { judge, readTokens } from './match'
+import { fetchSbn, sbnKey } from '../sbn'
 
 /** Il catalogo gratuito di Open Library: niente chiavi, risponde a chiunque. */
 const BASE = 'https://openlibrary.org/search.json'
@@ -45,20 +46,64 @@ async function query(q: string, signal?: AbortSignal, limit = 8): Promise<Candid
   return (json.docs ?? []).map(toCandidate).filter((c): c is Candidate => !!c)
 }
 
+/** Apostrofo perso nella lettura: «lenigma» → «enigma». */
+const unglue = (t: string) => (t.length >= 6 && /^l[aeiou]/.test(t) ? t.slice(1) : t)
+
 /**
- * Cerca nel catalogo le parole lette sul dorso: prima tutte insieme, poi (se la lettura ha qualche errore)
- * almeno una, e infine solo la riga più ricca, così un errore nel titolo non impedisce di arrivarci dall'autore.
+ * Cerca i libri con le parole lette sul dorso: prima nelle biblioteche italiane (SBN), poi in Open Library.
+ * Se una parola è letta male la ricerca non trova niente: si riprova togliendo una parola alla volta.
+ * Ci si ferma appena un libro corrisponde con sicurezza.
  */
 export async function searchCatalog(lines: string[], signal?: AbortSignal): Promise<Candidate[]> {
   const tokens = readTokens(lines.join(' ')).slice(0, 8)
   if (!tokens.length) return []
-  const all = await query(tokens.join(' '), signal)
-  if (all.length || tokens.length < 2) return all
+  const read = lines.join(' ')
   const found = new Map<string, Candidate>()
   const add = (list: Candidate[]) => list.forEach((c) => found.has(c.key) || found.set(c.key, c))
-  add(await query(tokens.join(' OR '), signal, 30))
-  const rows = lines.map((l) => readTokens(l)).filter((t) => t.length >= 2 && t.length < tokens.length)
-  rows.sort((a, b) => b.join('').length - a.join('').length)
-  if (rows.length) add(await query(rows[0].join(' '), signal, 30))
-  return [...found.values()]
+  const sure = () => judge(read, [...found.values()]).status === 'ok'
+  let sbnUp = true
+  let olUp = true
+  const tried = new Set<string>()
+  const sbn = async (words: string[]) => {
+    const q = words.join(' ')
+    if (!sbnUp || q.length < 3 || tried.has(q)) return
+    tried.add(q)
+    const books = await fetchSbn({ q }, signal)
+    if (!books) sbnUp = false
+    else
+      for (const b of books)
+        // Anche il titolo intero: sul dorso può esserci («Young Sherlock Holmes. Nube mortale») oppure no.
+        add([...new Set([b.title, b.fullTitle])].map((title) => ({ key: sbnKey({ ...b, title }), title, author: b.author, authors: [b.author], altTitles: [] })))
+  }
+  const ol = async (q: string, limit?: number) => {
+    if (!olUp) return
+    try {
+      add(await query(q, signal, limit))
+    } catch (e) {
+      if (!(e instanceof CatalogError)) throw e
+      olUp = false
+    }
+  }
+
+  await sbn(tokens)
+  if (sure()) return [...found.values()]
+  await ol(tokens.join(' '))
+  if (sure() || tokens.length < 2) return finish()
+  // Le parole lunghe sono le più facili da leggere male (o attaccate tra loro): si tolgono per prime.
+  const drops = tokens.length > 2 ? [...tokens].sort((a, b) => b.length - a.length).slice(0, 2) : []
+  // Più errori nello stesso dorso: si prova con metà delle parole per volta.
+  const half = Math.ceil(tokens.length / 2)
+  const halves = tokens.length >= 5 ? [tokens.slice(0, half), tokens.slice(half)] : []
+  const row = lines.map((l) => readTokens(l)).filter((t) => t.length >= 2).sort((a, b) => b.join('').length - a.join('').length)[0]
+  for (const attempt of [tokens.map(unglue), ...drops.map((d) => tokens.filter((w) => w !== d)), ...halves, ...(row ? [row] : [])]) {
+    await sbn(attempt)
+    if (sure()) return finish()
+  }
+  await ol(tokens.join(' OR '), 30)
+  return finish()
+
+  function finish(): Candidate[] {
+    if (!sbnUp && !olUp && !found.size) throw new CatalogError('Catalogo non raggiungibile')
+    return [...found.values()]
+  }
 }

@@ -7,6 +7,7 @@ import { useToast } from '../components/Toast'
 import { useBooks, useRooms, useUnits } from '../db/hooks'
 import { removeSamples } from '../db/sample'
 import { getStorageState, isInstalled, requestPersistentStorage, type StorageState } from '../lib/storage'
+import { lastBackupLabel } from '../db/backup'
 import { APP_NAME, APP_VERSION } from '../lib/version'
 import './pages.css'
 
@@ -68,6 +69,16 @@ export function ProfilePage() {
           <span className="option__body">
             <span className="option__title">Struttura della libreria</span>
             <span className="option__text">Stanze, mobili, vani e mensole</span>
+          </span>
+          <Icon name="chevron" size={18} />
+        </Link>
+        <Link to="/backup" className="option option--link pressable">
+          <span className="option__icon">
+            <Icon name="shield" size={22} />
+          </span>
+          <span className="option__body">
+            <span className="option__title">Backup</span>
+            <span className="option__text">Ultimo: {lastBackupLabel().toLowerCase()}</span>
           </span>
           <Icon name="chevron" size={18} />
         </Link>

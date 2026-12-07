@@ -28,6 +28,16 @@ export function isbn10to13(code10: string): string {
   return core + ((10 - (sum % 10)) % 10)
 }
 
+/** 978… → vecchio codice a 10 cifre (i 979 non ce l'hanno). */
+export function isbn13to10(code13: string): string | undefined {
+  if (!code13.startsWith('978')) return undefined
+  const core = code13.slice(3, 12)
+  let sum = 0
+  for (let i = 0; i < 9; i++) sum += Number(core[i]) * (10 - i)
+  const c = (11 - (sum % 11)) % 11
+  return core + (c === 10 ? 'X' : c)
+}
+
 /**
  * Normalizza un ISBN: un ISBN-10 valido diventa ISBN-13, così due scritture
  * dello stesso libro risultano uguali. Restituisce `valid: false` se il controllo non torna.
