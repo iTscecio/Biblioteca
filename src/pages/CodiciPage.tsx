@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { BarcodeCamera } from '../components/BarcodeCamera'
+import { Chips } from '../components/Chips'
 import { Icon } from '../components/Icon'
 import { Sheet } from '../components/Sheet'
 import { PositionPicker, type Position } from '../components/PositionPicker'
@@ -10,7 +12,6 @@ import { ageOf, genreOf, isClub, newScan, NO_BULK, resolveScan, saveScans, scanD
 import { isClubCode, normalizeIsbn } from '../lib/isbn'
 import { AGE_PRESETS, ageText, BASE_GENRES } from '../lib/presets'
 import { getJsonPref, setJsonPref } from '../lib/prefs'
-import { startScanner } from '../lib/scanner'
 import { pluralBooks } from '../lib/text'
 import { ClubSheet } from './ClubSheet'
 import './foto.css'
@@ -36,16 +37,10 @@ export function CodiciPage() {
   const [bulkSheet, setBulkSheet] = useState<'genre' | 'age'>()
   const [lastIsbn, setLastIsbn] = useState<string>()
   const [notice, setNotice] = useState<string>()
-  const [camera, setCamera] = useState<'starting' | 'on' | 'denied' | 'error'>('starting')
-  const [attempt, setAttempt] = useState(0)
   const [picker, setPicker] = useState(false)
   const [typing, setTyping] = useState(false)
   const [editIsbn, setEditIsbn] = useState<string>()
   const [saving, setSaving] = useState(false)
-  const video = useRef<HTMLVideoElement>(null)
-  /** Ultimo codice visto dalla fotocamera: finché resta inquadrato non si ripete. */
-  const inView = useRef<string>(undefined)
-  const maybeClub = useRef({ code: '', times: 0 })
   /** Ricerche di genere e pagine in corso. */
   const details = useRef(new Map<string, Promise<void>>())
   const latest = useRef(items)
@@ -104,45 +99,6 @@ export function CodiciPage() {
     },
     [resolve],
   )
-
-  useEffect(() => {
-    if (view !== 'scan' || !video.current) return
-    const ctrl = new AbortController()
-    inView.current = undefined
-    setCamera('starting')
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setCamera('error')
-      return
-    }
-    const el = video.current
-    const onPlay = () => setCamera('on')
-    el.addEventListener('playing', onPlay)
-    const onCode = (code: string) => {
-      if (code === inView.current) return
-      // Un codice che non è un ISBN si accetta solo se resta inquadrato: magari l'ISBN è lì accanto.
-      if (isClubCode(code)) {
-        const m = maybeClub.current
-        maybeClub.current = { code, times: m.code === code ? m.times + 1 : 1 }
-        if (maybeClub.current.times < 4) return
-      }
-      inView.current = code
-      add(code)
-    }
-    startScanner(el, onCode, ctrl.signal).catch((e: Error) => {
-      if (ctrl.signal.aborted) return
-      ctrl.abort()
-      console.error(e)
-      setCamera(e.name === 'NotAllowedError' ? 'denied' : 'error')
-    })
-    // Tornando nell'app dopo una telefonata il video può essere fermo: si riaccende.
-    const onVisible = () => document.visibilityState === 'visible' && setAttempt((n) => n + 1)
-    document.addEventListener('visibilitychange', onVisible)
-    return () => {
-      ctrl.abort()
-      el.removeEventListener('playing', onPlay)
-      document.removeEventListener('visibilitychange', onVisible)
-    }
-  }, [view, attempt, add])
 
   const where = (id?: string) => {
     const b = books?.find((x) => x.id === id)
@@ -210,19 +166,7 @@ export function CodiciPage() {
             <h1>Inquadra i codici</h1>
             <p>Il codice a barre è sul retro. Un libro dopo l’altro, senza toccare niente.</p>
           </div>
-          <div className={`codici__camera codici__camera--${last && lastIsbn ? TONE[last.status] : 'idle'}`}>
-            <video ref={video} playsInline muted aria-label="Fotocamera" />
-            {camera === 'on' && <span key={lastIsbn} className="codici__frame" aria-hidden="true" />}
-            {camera === 'starting' && <p>Accendo la fotocamera…</p>}
-            {(camera === 'denied' || camera === 'error') && (
-              <div className="codici__off" role="alert">
-                <p>{camera === 'denied' ? 'Serve il permesso di usare la fotocamera. Tocca «Riprova» e scegli Consenti.' : 'La fotocamera non si accende. Riprova, oppure scrivi il codice.'}</p>
-                <button type="button" className="btn btn--soft pressable" onClick={() => setAttempt((n) => n + 1)}>
-                  Riprova
-                </button>
-              </div>
-            )}
-          </div>
+          <BarcodeCamera onCode={add} flash={lastIsbn} tone={last && lastIsbn ? TONE[last.status] : 'idle'} />
           <div className="codici__last" aria-live="polite">
             {notice && <p className="foto__note">{notice}</p>}
             {last && (
@@ -421,18 +365,6 @@ function TypeSheet({ open, onClose, onAdd }: { open: boolean; onClose: () => voi
         {wrong ? <span className="field__error">Le cifre non tornano: ricontrolla il codice</span> : <span className="field__hint">È vicino al codice a barre o nelle prime pagine: 10 o 13 cifre</span>}
       </label>
     </Sheet>
-  )
-}
-
-function Chips({ label, options, value, empty, onPick }: { label: string; options: string[]; value: string; empty?: string; onPick: (v: string) => void }) {
-  return (
-    <div className="chips" role="group" aria-label={label}>
-      {options.map((o) => (
-        <button key={o} type="button" className="chip pressable" aria-pressed={value === o} onClick={() => onPick(value === o ? '' : o)}>
-          {o || empty}
-        </button>
-      ))}
-    </div>
   )
 }
 

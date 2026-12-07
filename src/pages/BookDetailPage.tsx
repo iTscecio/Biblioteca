@@ -12,6 +12,8 @@ import { useBook, useRooms, useUnits } from '../db/hooks'
 import { READING_LABELS } from '../db/types'
 import { formatIsbn } from '../lib/isbn'
 import { ageLabel } from '../lib/text'
+import { canComplete } from '../db/complete'
+import { CompleteSheet } from './CompleteSheet'
 import './detail.css'
 
 export function BookDetailPage() {
@@ -22,6 +24,7 @@ export function BookDetailPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [completing, setCompleting] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
 
   const back = () => (window.history.length > 1 ? navigate(-1) : navigate('/libreria'))
@@ -103,6 +106,12 @@ export function BookDetailPage() {
           </dl>
         )}
 
+        {canComplete(book) && (
+          <button type="button" className="btn btn--soft btn--block pressable" onClick={() => setCompleting(true)}>
+            <Icon name="barcode" size={18} /> Completa dal codice
+          </button>
+        )}
+
         {book.notes && (
           <div className="card notes">
             <p className="notes__label">Note personali</p>
@@ -139,6 +148,8 @@ export function BookDetailPage() {
           toast(p.unitId ? 'Posizione aggiornata' : 'Posizione tolta')
         }}
       />
+
+      <CompleteSheet book={book} open={completing} onClose={() => setCompleting(false)} />
 
       <ConfirmSheet
         open={confirmDelete}

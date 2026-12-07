@@ -1,4 +1,4 @@
-import { cleanRead, loadPixels } from './analyze'
+import { cleanRead, loadPixels } from './photo'
 import { searchCatalog } from './catalog'
 import type { TextLine } from './lines'
 import { guessFields, isNoise, isReadable, judge, type Candidate } from './match'

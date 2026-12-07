@@ -74,6 +74,21 @@ export async function deleteBook(id: string): Promise<void> {
   })
 }
 
+/** Cambia gli stessi dati a più libri insieme. Come per le modifiche singole, un libro di esempio diventa vero. */
+export async function updateBooks(ids: string[], patch: Partial<Pick<Book, 'genre' | 'ageMin' | 'ageMax' | 'readingStatus' | 'unitId' | 'cell' | 'slot'>>): Promise<void> {
+  await db.transaction('rw', db.books, async () => {
+    for (const b of await db.books.bulkGet(ids)) if (b) await db.books.put({ ...b, ...patch, sample: undefined, updatedAt: Date.now() })
+  })
+}
+
+export async function deleteBooks(ids: string[]): Promise<void> {
+  await db.transaction('rw', db.books, db.covers, async () => {
+    const covers = (await db.books.bulkGet(ids)).map((b) => b?.coverId).filter((c): c is string => !!c)
+    await db.covers.bulkDelete(covers)
+    await db.books.bulkDelete(ids)
+  })
+}
+
 export async function addCopy(id: string): Promise<void> {
   const book = await db.books.get(id)
   if (!book) return

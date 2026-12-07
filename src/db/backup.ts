@@ -133,6 +133,20 @@ export async function mergeBackup(b: Backup): Promise<number> {
 
 const LAST = 'backup.last'
 export const markBackupDone = (now = Date.now()) => setJsonPref(LAST, now)
+
+const DAY = 86_400_000
+const SNOOZE = 'backup.rimandato'
+export const snoozeBackup = (now = Date.now()) => setJsonPref(SNOOZE, now + 7 * DAY)
+
+/** Promemoria (IMPR-020): se non si fa un backup da un mese. Chi non l'ha mai fatto, un mese dopo il primo libro vero. */
+export function backupReminder(books: Book[], now = Date.now()): { never: boolean; added: number } | null {
+  const own = books.filter((b) => !b.sample)
+  if (!own.length || getJsonPref<number>(SNOOZE, 0) > now) return null
+  const last = getJsonPref<number>(LAST, 0)
+  if (now - (last || Math.min(...own.map((b) => b.createdAt))) < 30 * DAY) return null
+  return { never: !last, added: own.filter((b) => b.createdAt > last).length }
+}
+
 export function lastBackupLabel(now = Date.now()): string {
   const t = getJsonPref<number>(LAST, 0)
   if (!t) return 'Mai fatto'

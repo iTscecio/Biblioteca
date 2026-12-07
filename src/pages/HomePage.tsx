@@ -6,6 +6,8 @@ import { Icon } from '../components/Icon'
 import { ReadingCorner } from '../components/ReadingCorner'
 import { useBooks } from '../db/hooks'
 import { isInstalled } from '../lib/storage'
+import { backupReminder, snoozeBackup } from '../db/backup'
+import { pluralBooks } from '../lib/text'
 import { greeting } from '../lib/greeting'
 import './pages.css'
 
@@ -13,6 +15,8 @@ export function HomePage() {
   const books = useBooks()
   const [installed] = useState(isInstalled)
   const [hello] = useState(() => greeting(new Date().getHours()))
+  const [snoozed, setSnoozed] = useState(false)
+  const reminder = books && !snoozed ? backupReminder(books) : null
   const recent = books?.slice(0, 8) ?? []
 
   return (
@@ -61,6 +65,28 @@ export function HomePage() {
           </span>
           <Icon name="chevron" size={18} />
         </Link>
+      )}
+
+      {reminder && (
+        <div className="backup-note" role="status">
+          <b>{reminder.never ? 'Non hai ancora fatto un backup' : 'È un mese che non fai un backup'}</b>
+          <span>{reminder.never || !reminder.added ? 'I tuoi libri stanno solo su questo telefono.' : `Da allora hai aggiunto ${pluralBooks(reminder.added)}.`}</span>
+          <div>
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => {
+                snoozeBackup()
+                setSnoozed(true)
+              }}
+            >
+              Tra una settimana
+            </button>
+            <Link to="/backup" className="link-btn">
+              Fai il backup
+            </Link>
+          </div>
+        </div>
       )}
     </>
   )

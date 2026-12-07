@@ -40,7 +40,7 @@ describe('lettura dei dorsi', () => {
   })
 })
 
-import { cleanRead } from './analyze'
+import { cleanRead } from './photo'
 describe('pulizia della lettura', () => {
   it('toglie i segni ai bordi', () => {
     expect(cleanRead('| MOMO MI HALL NOE')).toBe('MOMO MI HALL NOE')

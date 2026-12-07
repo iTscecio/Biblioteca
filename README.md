@@ -1,6 +1,6 @@
 # Biblioteca
 
-La libreria di casa in tasca: una web app per iPhone per catalogare i libri, anche fotografando un'intera mensola, ritrovarli in un attimo e sapere sempre dove sono.
+La libreria di casa in tasca: una web app per iPhone per catalogare i libri inquadrando il codice a barre, ritrovarli in un attimo e sapere sempre dove sono.
 
 ## Provarla
 
@@ -36,17 +36,15 @@ React 19 + TypeScript + Vite · PWA (`vite-plugin-pwa`) · dati salvati sul disp
 | 0.5.1 | Foto più precisa | Nuovo lettore sul telefono (PP-OCRv5 con onnxruntime-web), scritte in ogni verso, libri coricati |
 | 0.6.0 | Codice a barre e backup | Codici uno dopo l'altro (zxing-wasm), catalogo SBN tramite `supabase/functions/libri`, backup e ripristino |
 | 0.6.1 | Codici più completi | Genere e pagine da SBN, genere ed età per tutta la lista, libri dei club senza ISBN |
-| 0.7.0 | Codice a barre ovunque e profilo | Codice nella revisione e nella scheda, promemoria backup, CSV, statistiche, doppioni |
+| 0.6.2 | Più semplice, più comoda | Tolta la foto dello scaffale, modifica di più libri, completa dal codice, promemoria del backup |
+| 0.7.0 | Profilo | Elenco per Excel, statistiche, controllo doppioni |
 | 1.0.0 | Prima versione completa | Rifinitura iPhone, accessibilità, prestazioni |
 
 ## Regole
 
 - Titolo e autore sono gli unici campi obbligatori.
-- Il riconoscimento foto non inventa mai dati: ciò che è incerto viene segnalato e completato dall'utente.
-- Nessuna chiave API nel codice dell'app. La foto si legge sul telefono; su internet si cercano solo le parole lette (biblioteche italiane SBN e Open Library).
+- La lettura di codici e copertine non inventa mai dati: ciò che è incerto viene segnalato e completato dall'utente.
+- Nessuna chiave API nel codice dell'app. La copertina si legge sul telefono; su internet si cercano solo le parole lette (biblioteche italiane SBN e Open Library).
 
-## Prova vera della lettura dei dorsi
-
-`SHELF=foto.rgba npx vitest run --config vitest.e2e.config.ts --disable-console-intercept` (file .rgba: larghezza e altezza in 4+4 byte, poi i pixel RGBA).
 - Ogni pulsante fa davvero qualcosa; ciò che non è pronto è indicato come «in arrivo».
 - Eliminare chiede sempre conferma; togliere un vano non cancella i libri.

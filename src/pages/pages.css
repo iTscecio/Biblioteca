@@ -386,3 +386,79 @@
   font-weight: 600;
   color: var(--c-green);
 }
+
+/* 0.6.2 */
+.scan-card {
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+  border-radius: 22px;
+  background: #2f5d46;
+  color: #faf6ee;
+}
+.scan-card__art {
+  height: 132px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: #24483a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.scan-card__art span {
+  width: 148px;
+  height: 60px;
+  border: 12px solid #fff;
+  border-inline-width: 14px;
+  border-radius: 6px;
+  background: repeating-linear-gradient(90deg, #1a1512 0 3px, #fff 3px 7px, #1a1512 7px 12px, #fff 12px 15px, #1a1512 15px 17px, #fff 17px 22px);
+  background-clip: padding-box;
+  background-color: #fff;
+}
+.scan-card__title {
+  font: 600 22px var(--font-display);
+}
+.scan-card__text {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.select-link {
+  align-self: flex-end;
+  min-height: var(--tap);
+  display: inline-flex;
+  align-items: center;
+}
+.backup-note {
+  position: fixed;
+  z-index: 20;
+  left: 16px;
+  right: 16px;
+  bottom: calc(var(--safe-bottom) + 108px);
+  max-width: 520px;
+  margin-inline: auto;
+  padding: 16px 16px 6px;
+  border: 1px solid var(--c-line);
+  border-radius: 18px;
+  background: var(--c-surface);
+  box-shadow: 0 10px 28px rgb(43 33 24 / 22%);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 16px;
+  animation: page-in var(--dur-slow) var(--ease-out) both;
+}
+.backup-note > span {
+  font-size: 14px;
+  color: var(--c-muted);
+}
+.backup-note > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 20px;
+}
+.backup-note .link-btn {
+  min-height: var(--tap);
+  display: inline-flex;
+  align-items: center;
+}

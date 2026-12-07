@@ -96,6 +96,10 @@ export function LibraryPage() {
             ))}
           </div>
 
+          <Link to="/seleziona" className="link-btn select-link">
+            Modifica più libri
+          </Link>
+
           {samples > 0 && (
             <div className="notice notice--warm">
               <span>Stai vedendo {samples === 1 ? '1 libro di esempio' : `${samples} libri di esempio`}.</span>

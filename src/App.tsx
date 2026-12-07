@@ -8,7 +8,7 @@ import { ProfilePage } from './pages/ProfilePage'
 import { BookFormPage } from './pages/BookFormPage'
 import { BookDetailPage } from './pages/BookDetailPage'
 import { StructurePage } from './pages/StructurePage'
-import { FotoPage } from './pages/FotoPage'
+import { SelectPage } from './pages/SelectPage'
 import { CodiciPage } from './pages/CodiciPage'
 import { BackupPage } from './pages/BackupPage'
 
@@ -29,7 +29,7 @@ export function App() {
         <Route path="libro/:id" element={<BookDetailPage />} />
         <Route path="libro/:id/modifica" element={<BookFormPage />} />
         <Route path="struttura" element={<StructurePage />} />
-        <Route path="foto" element={<FotoPage />} />
+        <Route path="seleziona" element={<SelectPage />} />
         <Route path="codici" element={<CodiciPage />} />
         <Route path="backup" element={<BackupPage />} />
       </Route>
