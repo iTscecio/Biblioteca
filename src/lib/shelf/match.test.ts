@@ -55,3 +55,18 @@ describe('mai un libro sbagliato', () => {
     expect(v.status).toBe('chk')
   })
 })
+
+import { guessFields, isNoise } from './match'
+describe('scritte che non sono titoli', () => {
+  it('scarta editori e collane, non i titoli', () => {
+    expect(isNoise('PICKWICK')).toBe(true)
+    expect(isNoise('GRANDI BESTSELLERS')).toBe(true)
+    expect(isNoise('THE DOME')).toBe(false)
+    expect(isNoise('Seta')).toBe(false)
+  })
+  it('prepara titolo e autore da correggere a mano', () => {
+    expect(guessFields(['STEPHEN', 'KING', 'THE DOME'], [])).toEqual({ author: 'Stephen King', title: 'The dome' })
+    expect(guessFields(['NON PERDIAMOCI DI VISTA', 'Federica Bosco'], [c('Altro', 'Federica Bosco')])).toEqual({ author: 'Federica Bosco', title: 'Non perdiamoci di vista' })
+    expect(guessFields(['MARCO PRESTA ACCENDIMI'], []).author).toBe('')
+  })
+})

@@ -1,7 +1,8 @@
-import { cropColor, cropForOcr, detectSpines, type Pixels, type SpineBox } from './pixels'
-import { isReadable, judge, readTokens, type Candidate } from './match'
+import { cropColor, type Box, type Pixels } from './pixels'
+import { groupBooks } from './group'
+import type { Rect, TextLine } from './lines'
+import { guessFields, isReadable, judge, type Candidate } from './match'
 import { CatalogError, searchCatalog } from './catalog'
-import type { OcrResult } from './ocr'
 
 export type FoundStatus = 'ok' | 'chk' | 'dup' | 'non'
 
@@ -14,6 +15,8 @@ export type FoundBook = {
   crop: Blob
   /** Cosa si è letto sul dorso (può essere vuoto). */
   read: string
+  /** Titolo e autore ricavati dalla lettura: solo un punto di partenza da correggere a mano. */
+  guess?: { title: string; author: string }
   status: FoundStatus
   /** Titolo e autore: dal catalogo, scelti dall'utente o scritti a mano. Vuoti se ancora da decidere. */
   title: string
@@ -31,15 +34,15 @@ export type Progress = { step: Step; done: number; total: number; boxes?: FoundB
 
 /** Strumenti usati dall'analisi: nelle prove si sostituiscono con finti. */
 export type Deps = {
-  ocr: (img: Pixels) => Promise<OcrResult>
-  search: (read: string, signal?: AbortSignal) => Promise<Candidate[]>
+  read: (img: Pixels, onProgress: (rects: Rect[], done: number) => void, signal?: AbortSignal) => Promise<TextLine[]>
+  search: (lines: string[], signal?: AbortSignal) => Promise<Candidate[]>
   encode: (img: Pixels) => Promise<Blob>
 }
 
 export const defaultDeps = (): Deps => ({
-  ocr: async (img) => {
-    const { recognize } = await import('./ocr')
-    return recognize(pixelsToCanvas(img))
+  read: async (img, onProgress, signal) => {
+    const { readPhoto } = await import('./reader')
+    return readPhoto(img, onProgress, signal)
   },
   search: searchCatalog,
   encode: (img) => pixelsToBlob(img),
@@ -60,8 +63,8 @@ async function pixelsToBlob(p: Pixels, quality = 0.85): Promise<Blob> {
   return blob
 }
 
-/** Legge la foto e la porta a una misura comoda: dorsi abbastanza larghi, ma senza pesare troppo. */
-export async function loadPixels(file: Blob, maxSide = 1600): Promise<Pixels> {
+/** Legge la foto e la porta a una misura comoda: scritte abbastanza grandi, ma senza pesare troppo. */
+export async function loadPixels(file: Blob, maxSide = 2400): Promise<Pixels> {
   const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' })
   const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height))
   const w = Math.round(bmp.width * scale)
@@ -76,34 +79,6 @@ export async function loadPixels(file: Blob, maxSide = 1600): Promise<Pixels> {
   return { width: w, height: h, data: d.data }
 }
 
-/**
- * Legge un dorso nei due versi possibili (dal basso in alto e dall'alto in basso).
- * Restituisce le letture leggibili, la più sicura per prima.
- */
-async function readSpine(img: Pixels, box: SpineBox, deps: Deps): Promise<string[]> {
-  const w = box.x1 - box.x0
-  // Una volta girato, il dorso deve essere alto circa 130 pixel: scritte di misura comoda.
-  const scale = Math.min(3, Math.max(0.4, 130 / w))
-  const reads: OcrResult[] = []
-  for (const dir of ['ccw', 'cw'] as const) {
-    const r = await deps.ocr(cropForOcr(img, box, dir, scale))
-    reads.push(r)
-    // Lettura già molto sicura: inutile provare l'altro verso.
-    if (r.confidence >= 85 && isReadable(r.text)) break
-  }
-  // La lettura «al contrario» dà spesso cifre e consonanti a caso: conta anche quante parole sono plausibili.
-  const quality = (t: string) => {
-    const raw = t.split(/\s+/).filter((w) => w.length >= 2).length
-    return raw ? readTokens(t).length / raw : 0
-  }
-  const scored = reads
-    .filter((r) => isReadable(r.text))
-    .map((r) => ({ text: cleanRead(r.text), score: r.confidence * (0.4 + quality(r.text)) }))
-    .sort((a, b) => b.score - a.score)
-  // Se la seconda lettura non è molto peggio, si tengono entrambe e decide il catalogo.
-  return scored.filter((r, i) => i === 0 || r.score >= scored[0].score * 0.7).map((r) => r.text)
-}
-
 /** Toglie i segni a caso ai bordi della lettura («| MOMO ME |» → «MOMO ME»). */
 export function cleanRead(text: string): string {
   return text
@@ -113,13 +88,18 @@ export function cleanRead(text: string): string {
     .trim()
 }
 
-const RANK = { ok: 3, chk: 1, non: 0 } as const
+/** Riquadro dritto attorno a una scritta girata. */
+function rectBox(r: Rect, img: Pixels): Box {
+  const w = (Math.abs(r.ux) * r.len + Math.abs(r.uy) * r.h) / 2
+  const h = (Math.abs(r.uy) * r.len + Math.abs(r.ux) * r.h) / 2
+  return { x0: Math.max(0, r.cx - w), x1: Math.min(img.width, r.cx + w), y0: Math.max(0, r.cy - h), y1: Math.min(img.height, r.cy + h) }
+}
 
 let seq = 0
 const newId = () => `f${Date.now().toString(36)}${(seq++).toString(36)}`
 
 /**
- * Analizza la foto di un vano: trova i dorsi, legge le scritte, cerca nel catalogo.
+ * Analizza la foto di un vano: trova le scritte, le legge, le unisce libro per libro e le cerca nel catalogo.
  * Non inventa: senza corrispondenza sicura il libro resta «da verificare».
  * I doppioni con la libreria si controllano dopo (vedi `markDuplicates`).
  */
@@ -137,59 +117,44 @@ export async function analyzeShelf(
   const photo = opts.photo ?? (await deps.encode(img))
   check()
 
-  const boxes = detectSpines(img)
-  const fr = (b: SpineBox) => ({ x0: b.x0 / img.width, x1: b.x1 / img.width, y0: b.y0 / img.height, y1: b.y1 / img.height })
-  report({ step: 'spines', done: boxes.length, total: boxes.length, boxes: boxes.map(fr) })
+  const fr = (b: Box) => ({ x0: b.x0 / img.width, x1: b.x1 / img.width, y0: b.y0 / img.height, y1: b.y1 / img.height })
+  report({ step: 'spines', done: 0, total: 1 })
+  let shown = false
+  const lines = await deps.read(
+    img,
+    (rects, done) => {
+      if (!shown) report({ step: 'spines', done: rects.length, total: rects.length, boxes: rects.map((r) => fr(rectBox(r, img))) })
+      shown = true
+      report({ step: 'read', done, total: rects.length })
+    },
+    opts.signal,
+  )
+  check()
 
-  type Raw = { box: SpineBox; reads: string[] }
-  const raws: Raw[] = []
-  for (const [i, box] of boxes.entries()) {
-    check()
-    report({ step: 'read', done: i, total: boxes.length })
-    const reads = await readSpine(img, box, deps)
-    const edge = box.x0 <= 2 || box.x1 >= img.width - 2
-    const wide = box.x1 - box.x0 > (box.y1 - box.y0) * 0.4
-    // Strisce illeggibili sul bordo della foto o troppo larghe: muro, ante, libri tagliati. Si lasciano fuori.
-    if (!reads.length && (edge || wide)) continue
-    raws.push({ box, reads })
-  }
-  report({ step: 'read', done: boxes.length, total: boxes.length })
+  const groups = groupBooks(img, lines)
+    .map((g) => ({ box: g.box, lines: g.lines.map((l) => cleanRead(l.text)).filter(Boolean) }))
+    .filter((g) => isReadable(g.lines.join(' ')))
+  report({ step: 'catalog', done: 0, total: groups.length, boxes: groups.map((g) => fr(g.box)) })
 
   let catalogOffline = false
-  const readable = raws.filter((r) => r.reads.length)
   const books: FoundBook[] = []
-  let searched = 0
-  for (const r of raws) {
+  for (const [i, r] of groups.entries()) {
     check()
-    let read = r.reads[0] ?? ''
-    let v = judge(read, [])
-    if (r.reads.length && !catalogOffline) {
-      report({ step: 'catalog', done: searched, total: readable.length })
-      for (const attempt of r.reads) {
-        let candidates: Candidate[] = []
-        try {
-          candidates = await deps.search(attempt, opts.signal)
-        } catch (e) {
-          if ((e as Error).name === 'AbortError') throw e
-          if (e instanceof CatalogError) {
-            catalogOffline = true
-            break
-          }
-          throw e
-        }
-        const tryV = judge(attempt, candidates)
-        const better = RANK[tryV.status] > RANK[v.status] || (tryV.status === v.status && tryV.proposals.length > v.proposals.length)
-        if (better || attempt === r.reads[0]) {
-          v = tryV
-          read = attempt
-        }
-        if (v.status === 'ok') break
+    report({ step: 'catalog', done: i, total: groups.length })
+    const read = r.lines.join(' ')
+    let candidates: Candidate[] = []
+    if (!catalogOffline) {
+      try {
+        candidates = await deps.search(r.lines, opts.signal)
+      } catch (e) {
+        if (!(e instanceof CatalogError)) throw e
+        catalogOffline = true
       }
-      searched++
     }
+    const v = judge(read, candidates)
     const frac = fr(r.box)
     const crop = await deps.encode(cropColor(img, r.box))
-    const base = { id: newId(), n: 0, boxes: [frac], crop, read, proposals: v.proposals, copies: 1 }
+    const base = { id: newId(), n: 0, boxes: [frac], crop, read, guess: guessFields(r.lines, candidates), proposals: v.proposals, copies: 1 }
     if (v.status === 'ok') {
       // Stesso libro due volte nella foto: una scheda con 2 copie.
       const twin = books.find((b) => b.key === v.match.key)
@@ -203,7 +168,7 @@ export async function analyzeShelf(
       books.push({ ...base, status: v.status, title: '', author: '' })
     }
   }
-  report({ step: 'catalog', done: readable.length, total: readable.length })
+  report({ step: 'catalog', done: groups.length, total: groups.length })
   books.forEach((b, i) => (b.n = i + 1))
   report({ step: 'done', done: books.length, total: books.length })
   return { photo, aspect: img.width / img.height, books, catalogOffline }

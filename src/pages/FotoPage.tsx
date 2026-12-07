@@ -88,7 +88,7 @@ export function FotoPage({ deps }: { deps?: Deps } = {}) {
       })
       if (ctrl.signal.aborted) return
       if (!res.books.length) {
-        setError('Non ho trovato dorsi in questa foto. Avvicinati, tieni il telefono dritto e riprova.')
+        setError('Non ho trovato titoli in questa foto. Avvicinati, tieni il telefono dritto e riprova.')
         return
       }
       setAnalysis(res)
@@ -197,7 +197,7 @@ export function FotoPage({ deps }: { deps?: Deps } = {}) {
             <Icon name="camera" size={24} />
             <div>
               <b>Per leggere bene i dorsi</b>
-              <span>Avvicinati: 5 o 6 libri per foto. Telefono dritto, buona luce, niente riflessi.</span>
+              <span>Un vano per foto, fino a una dozzina di libri. Buona luce, niente riflessi, scritte a fuoco.</span>
             </div>
           </div>
           <p className="foto__privacy">
@@ -228,11 +228,11 @@ export function FotoPage({ deps }: { deps?: Deps } = {}) {
     const at = order.indexOf(p.step)
     const boxes = foundBoxes
     const steps = [
-      { t: 'Foto pronta', d: at > 0 ? 'Raddrizzata e schiarita' : 'Preparo la foto…', done: at > 0 },
-      { t: 'Dorsi trovati', d: at > 1 ? `${pluralBooks(boxes?.length ?? 0)} nella foto` : at === 1 ? 'Cerco i bordi dei libri…' : '', done: at > 1 },
+      { t: 'Foto pronta', d: at > 0 ? 'Fatto' : 'Preparo la foto…', done: at > 0 },
+      { t: 'Scritte trovate', d: at > 1 ? 'Fatto' : at === 1 ? 'Le cerco in tutta la foto · la prima volta scarico il lettore (17 MB)' : '', done: at > 1 },
       {
         t: 'Scritte lette',
-        d: p.step === 'read' ? `${p.done} di ${p.total}${p.done === 0 ? ' · la prima volta preparo il lettore' : ''}` : at > 2 ? 'Fatto' : '',
+        d: p.step === 'read' ? `${p.done} di ${p.total}` : at > 2 ? 'Fatto' : '',
         done: at > 2,
       },
       { t: 'Cercati nel catalogo', d: p.step === 'catalog' ? `${p.done} di ${p.total}` : at > 3 ? 'Fatto' : '', done: at > 3 },
@@ -516,8 +516,9 @@ function EditSheet({ item, onClose, onApply, onDrop }: { item?: ReviewItem; onCl
   useEffect(() => {
     if (!item) return
     setPos(item.pos)
-    setTitle(item.title)
-    setAuthor(item.author)
+    // Da scrivere a mano: si parte dalle parole lette, da correggere.
+    setTitle(item.title || item.guess?.title || '')
+    setAuthor(item.author || item.guess?.author || '')
     if (isReady(item)) setChoice({ kind: 'keep' })
     else if (item.proposals.length) setChoice({ kind: 'cand', idx: 0 })
     else setChoice({ kind: 'manual' })
@@ -598,6 +599,18 @@ function EditSheet({ item, onClose, onApply, onDrop }: { item?: ReviewItem; onCl
                   Autore
                   <input className="input" value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="Nome e cognome" />
                 </label>
+                {title.trim() && author.trim() && (
+                  <button
+                    type="button"
+                    className="link-btn"
+                    onClick={() => {
+                      setTitle(author)
+                      setAuthor(title)
+                    }}
+                  >
+                    Scambia titolo e autore
+                  </button>
+                )}
               </div>
             )}
 

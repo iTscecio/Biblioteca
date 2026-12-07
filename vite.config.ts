@@ -33,13 +33,13 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        // Il lettore di scritte (circa 5 MB) non si scarica all'installazione: solo la prima volta che serve.
+        // Il lettore di scritte (circa 17 MB) non si scarica all'installazione: solo la prima volta che serve.
         globIgnores: ['ocr/**'],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.includes('/ocr/'),
             handler: 'CacheFirst',
-            options: { cacheName: 'lettore-scritte', expiration: { maxEntries: 10 } },
+            options: { cacheName: 'lettore-scritte-2', expiration: { maxEntries: 10 } },
           },
         ],
         navigateFallback: `${base}index.html`,

@@ -9,6 +9,17 @@ export type Verdict =
   | { status: 'non'; proposals: [] }
 
 const STOP = new Set(['il', 'lo', 'la', 'le', 'gli', 'un', 'una', 'uno', 'del', 'della', 'dei', 'delle', 'di', 'da', 'e', 'ed', 'the', 'of', 'and', 'a', 'an', 'in', 'to', 'per', 'con', 'su', 'editore', 'edizioni', 'mondadori', 'einaudi', 'feltrinelli', 'adelphi', 'rizzoli', 'salani', 'garzanti', 'bompiani', 'oscar', 'tascabili', 'bur', 'newton'])
+/** Editori, collane e bollini: stanno sul dorso ma non sono né titolo né autore. */
+const NOISE = new Set(
+  'adelphi bao best bestseller bestsellers bompiani bur corbaccio dea deagostini editore editori edizioni einaudi erickson fazi feltrinelli garzanti giunti grandibestsellers grandi guanda gold iperborea laterza longanesi marsilio minimum mondadori newton compton teseo oscar piemme pickwick rizzoli salani sellerio sperling kupfer sonzogno superpocket tascabili tea un thriller di utet vallardi voland'.split(' '),
+)
+
+/** Una scritta fatta solo di editore o collana («PICKWICK», «GRANDI BESTSELLERS»). */
+export function isNoise(text: string): boolean {
+  const words = normalizeText(text).split(' ').filter(Boolean)
+  return !words.some((w) => w.length >= 2 && !NOISE.has(w))
+}
+
 const VOWELS = /[aeiouy]/g
 
 /** Lettere comprensibili: scarta i segni a caso che la lettura trova su legno e ombre. */
@@ -166,4 +177,24 @@ export function judge(read: string, candidates: Candidate[]): Verdict {
     return { status: 'ok', match: rep, proposals }
   }
   return { status: 'chk', proposals }
+}
+
+const capital = (w: string) => w.charAt(0).toUpperCase() + w.slice(1)
+/** Tutto maiuscolo sul dorso → scrittura normale («IL CODICE DA VINCI» → «Il codice da vinci»). */
+const sentence = (s: string) => (s === s.toUpperCase() ? capital(s.toLowerCase()) : s)
+const names = (s: string) => (s === s.toUpperCase() ? s.toLowerCase().split(' ').map(capital).join(' ') : s)
+
+/**
+ * Un punto di partenza per chi deve scrivere titolo e autore a mano: le parole lette, divise meglio che si può.
+ * Se il catalogo conosce un autore che compare in una riga, l'autore è quella riga; altrimenti, di solito, è la prima.
+ */
+export function guessFields(lines: string[], candidates: Candidate[]): { title: string; author: string } {
+  if (lines.length < 2) return { title: sentence(lines[0] ?? ''), author: '' }
+  const known = lines.findIndex((l) =>
+    candidates.some((c) => c.authors.some((a) => normalizeText(a).split(' ').filter((p) => p.length >= 3).every((p) => fuzzyContains(compact(l), p) >= 0.8) && compact(a).length >= compact(l).length * 0.6)),
+  )
+  // Nome e cognome su due righe («STEPHEN» / «KING»): due parole singole all'inizio, con altro dopo.
+  const pair = known < 0 && lines.length > 2 && !lines[0].includes(' ') && !lines[1].includes(' ')
+  const author = known >= 0 ? [known] : pair ? [0, 1] : [0]
+  return { author: names(author.map((i) => lines[i]).join(' ')), title: sentence(lines.filter((_, i) => !author.includes(i)).join(' ')) }
 }
