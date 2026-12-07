@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '../components/Icon'
+import { Option } from '../components/Option'
 import { Sheet } from '../components/Sheet'
 import { PositionPicker, type Position } from '../components/PositionPicker'
 import { UnitGrid } from '../components/UnitGrid'
@@ -637,14 +638,3 @@ function EditSheet({ item, onClose, onApply, onDrop }: { item?: ReviewItem; onCl
   )
 }
 
-function Option({ on, onPick, title, sub }: { on: boolean; onPick: () => void; title: string; sub: string }) {
-  return (
-    <button type="button" role="radio" aria-checked={on} className={`fix__opt pressable${on ? ' is-on' : ''}`} onClick={onPick}>
-      <span className="fix__radio" aria-hidden="true" />
-      <span>
-        <b>{title}</b>
-        <small>{sub}</small>
-      </span>
-    </button>
-  )
-}

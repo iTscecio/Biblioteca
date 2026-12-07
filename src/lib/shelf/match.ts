@@ -11,7 +11,7 @@ export type Verdict =
 const STOP = new Set(['il', 'lo', 'la', 'le', 'gli', 'un', 'una', 'uno', 'del', 'della', 'dei', 'delle', 'di', 'da', 'e', 'ed', 'the', 'of', 'and', 'a', 'an', 'in', 'to', 'per', 'con', 'su', 'editore', 'edizioni', 'mondadori', 'einaudi', 'feltrinelli', 'adelphi', 'rizzoli', 'salani', 'garzanti', 'bompiani', 'oscar', 'tascabili', 'bur', 'newton'])
 /** Editori, collane e bollini: stanno sul dorso ma non sono né titolo né autore. */
 const NOISE = new Set(
-  'adelphi bao best bestseller bestsellers bompiani bur corbaccio dea deagostini editore editori edizioni einaudi erickson fazi feltrinelli garzanti giunti grandibestsellers grandi guanda gold iperborea laterza longanesi marsilio minimum mondadori newton compton teseo oscar piemme pickwick rizzoli salani sellerio sperling kupfer sonzogno superpocket tascabili tea un thriller di utet vallardi voland'.split(' '),
+  'adelphi bao best bestseller bestsellers bompiani bur corbaccio dea deagostini editore editori edizioni einaudi erickson euroclub fazi feltrinelli garzanti giunti grandibestsellers grandi guanda gold iperborea laterza longanesi marsilio minimum mondadori mondolibri newton compton teseo oscar piemme pickwick rizzoli salani sellerio sperling kupfer sonzogno superpocket tascabili tea un thriller di utet vallardi voland'.split(' '),
 )
 
 /** Una scritta fatta solo di editore o collana («PICKWICK», «GRANDI BESTSELLERS»). */

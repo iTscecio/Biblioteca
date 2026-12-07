@@ -35,6 +35,7 @@ React 19 + TypeScript + Vite · PWA (`vite-plugin-pwa`) · dati salvati sul disp
 | 0.5.0 | Foto della mensola | Lettura dei dorsi sul telefono (Tesseract) + catalogo Open Library, revisione prima del salvataggio |
 | 0.5.1 | Foto più precisa | Nuovo lettore sul telefono (PP-OCRv5 con onnxruntime-web), scritte in ogni verso, libri coricati |
 | 0.6.0 | Codice a barre e backup | Codici uno dopo l'altro (zxing-wasm), catalogo SBN tramite `supabase/functions/libri`, backup e ripristino |
+| 0.6.1 | Codici più completi | Genere e pagine da SBN, genere ed età per tutta la lista, libri dei club senza ISBN |
 | 0.7.0 | Codice a barre ovunque e profilo | Codice nella revisione e nella scheda, promemoria backup, CSV, statistiche, doppioni |
 | 1.0.0 | Prima versione completa | Rifinitura iPhone, accessibilità, prestazioni |
 

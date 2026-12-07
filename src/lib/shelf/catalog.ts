@@ -1,3 +1,4 @@
+import { normalizeText } from '../text'
 import type { Candidate } from './match'
 import { judge, readTokens } from './match'
 import { fetchSbn, sbnKey } from '../sbn'
@@ -105,5 +106,23 @@ export async function searchCatalog(lines: string[], signal?: AbortSignal): Prom
   function finish(): Candidate[] {
     if (!sbnUp && !olUp && !found.size) throw new CatalogError('Catalogo non raggiungibile')
     return [...found.values()]
+  }
+}
+
+/** Ricerca con parole scritte a mano: i libri trovati, nell'ordine del catalogo e senza ripetere le edizioni. */
+export async function searchWords(text: string, signal?: AbortSignal): Promise<Candidate[]> {
+  const q = normalizeText(text).slice(0, 110)
+  if (q.length < 3) return []
+  const books = await fetchSbn({ q }, signal)
+  if (books?.length) {
+    const unique = new Map(books.map((b) => [sbnKey(b), { key: sbnKey(b), title: b.fullTitle, author: b.author, authors: [b.author], altTitles: [] }]))
+    return [...unique.values()].slice(0, 6)
+  }
+  try {
+    return (await query(q, signal)).slice(0, 6)
+  } catch (e) {
+    // «Non c'è» solo se almeno un catalogo ha risposto.
+    if (books && e instanceof CatalogError) return []
+    throw e
   }
 }

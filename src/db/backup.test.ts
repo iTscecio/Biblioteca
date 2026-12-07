@@ -3,7 +3,7 @@ import { db } from './db'
 import { addBook } from './books'
 import { addRoom, addUnit } from './structure'
 import { BackupError, createBackup, mergeBackup, parseBackup, replaceWithBackup } from './backup'
-import { newScan, resolveScan, saveScans } from './codici'
+import { newScan, resolveScan, saveScans, withDuplicate } from './codici'
 
 beforeEach(async () => {
   await db.delete()
@@ -58,6 +58,21 @@ describe('backup', () => {
 })
 
 describe('codici letti', () => {
+  it('libro di un club: si completa a mano, il codice resta e la volta dopo si riconosce', async () => {
+    const club = await resolveScan(newScan('8022264121538'))
+    expect(club.status).toBe('club')
+    const done = await withDuplicate({ ...club, title: "Mucchio d'ossa", author: 'Stephen King' })
+    const { added } = await saveScans([done], {}, { genre: 'Gialli', age: 'Adulti' })
+    expect(await db.books.get(added[0])).toMatchObject({ clubCode: '8022264121538', genre: 'Gialli', ageMin: 18 })
+    expect((await db.books.get(added[0]))!.isbn).toBeUndefined()
+    expect((await resolveScan(newScan('8022264121538'))).status).toBe('dup')
+  })
+  it('se il libro c’era già dalla foto, gli lega il codice del club', async () => {
+    const id = await addBook({ title: "Mucchio d'ossa", author: 'Stephen King' })
+    expect((await withDuplicate({ ...newScan('8022264121538'), title: "Mucchio d'ossa", author: 'Stephen King' })).status).toBe('dup')
+    expect((await db.books.get(id))!.clubCode).toBe('8022264121538')
+  })
+
   it('riconosce un libro che c’è già anche senza internet, e lo salva solo come copia', async () => {
     vi.stubGlobal('fetch', async () => Promise.reject(new TypeError('rete')))
     const id = await addBook({ title: 'Seta', author: 'Alessandro Baricco', isbn: '9788882742171' })

@@ -6,8 +6,9 @@ export function loadScanner() {
     const [{ readBarcodes, prepareZXingModule }, { default: wasm }] = await Promise.all([import('zxing-wasm/reader'), import('zxing-wasm/reader/zxing_reader.wasm?url')])
     await prepareZXingModule({ overrides: { locateFile: (path: string, prefix: string) => (path.endsWith('.wasm') ? wasm : prefix + path) }, fireImmediately: true })
     return async (img: ImageData) => {
-      const [r] = await readBarcodes(img, { formats: ['EAN13'], tryHarder: true, maxNumberOfSymbols: 1 })
-      return r?.isValid ? r.text : undefined
+      const codes = (await readBarcodes(img, { formats: ['EAN13'], tryHarder: true, maxNumberOfSymbols: 4 })).filter((r) => r.isValid).map((r) => r.text)
+      // Se c'è anche un altro codice (prezzo, etichetta del negozio), vince l'ISBN.
+      return codes.find((c) => /^97[89]/.test(c)) ?? codes[0]
     }
   })().catch((e) => {
     ready = null

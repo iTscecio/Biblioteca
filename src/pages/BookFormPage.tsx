@@ -1,3 +1,4 @@
+import { AGE_PRESETS, BASE_GENRES } from '../lib/presets'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { BookCover } from '../components/BookCover'
@@ -12,16 +13,6 @@ import { compressImage } from '../lib/image'
 import { formatIsbn } from '../lib/isbn'
 import './form.css'
 
-const AGE_PRESETS: { label: string; min?: number; max?: number }[] = [
-  { label: '0–3', min: 0, max: 3 },
-  { label: '4–6', min: 4, max: 6 },
-  { label: '7–9', min: 7, max: 9 },
-  { label: '10–14', min: 10, max: 14 },
-  { label: '15+', min: 15 },
-  { label: 'Adulti', min: 18 },
-]
-
-const BASE_GENRES = ['Narrativa', 'Ragazzi', 'Albi illustrati', 'Fantasy', 'Gialli', 'Classici', 'Poesia', 'Saggistica', 'Storia', 'Scienza', 'Fumetti', 'Cucina', 'Viaggi', 'Arte']
 
 type Draft = {
   title: string

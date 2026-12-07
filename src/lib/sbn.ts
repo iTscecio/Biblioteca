@@ -4,7 +4,8 @@ import { normalizeText } from './text'
 const BASE = 'https://dcxdupugqbjeutqyvtlw.supabase.co/functions/v1/libri'
 
 export type SbnRecord = { id?: string; isbn?: string; author?: string; title?: string; published?: string; level?: string; type?: string }
-export type SbnBook = { title: string; fullTitle: string; author: string; publisher?: string; year?: number }
+export type SbnBook = { id?: string; title: string; fullTitle: string; author: string; publisher?: string; year?: number; /** La scheda dice «romanzo». */ novel?: boolean }
+export type SbnDetails = { dewey?: string; series?: string; size?: string }
 
 /** «King, Stephen <1947-    >» → «Stephen King». */
 export function sbnAuthor(raw: string): string {
@@ -36,15 +37,35 @@ export function parseSbn(r: SbnRecord): SbnBook | null {
   const pub = (r.published ?? '').replace(/[[\]\\!]/g, '')
   const publisher = pub.includes(' : ') ? pub.split(' : ')[1].split(/,| ; /)[0].trim() || undefined : undefined
   const year = Number(/(1[5-9]\d\d|20\d\d)/.exec(pub)?.[1]) || undefined
-  return { title, fullTitle, author, publisher, year }
+  const novel = /\b(romanzo|romanzi|racconti)\b/i.test(head) || undefined
+  return { id: r.id?.replace(/[^A-Z0-9_]/g, '') || undefined, title, fullTitle, author, publisher, year, novel }
 }
 
-let last = 0
+let next = 0
+/** Al massimo una richiesta ogni 200 ms, anche con più libri in corso: il catalogo è un servizio pubblico. */
+async function turn() {
+  const at = Math.max(Date.now(), next)
+  next = at + 200
+  if (at > Date.now()) await new Promise((r) => setTimeout(r, at - Date.now()))
+}
+
+/** Argomento, collana e pagine di una scheda. Restituisce null se il catalogo non risponde. */
+export async function fetchDetails(id: string): Promise<SbnDetails | null> {
+  await turn()
+  try {
+    const res = await fetch(`${BASE}?${new URLSearchParams({ id })}`)
+    if (!res.ok) return null
+    const d = (await res.json()) as Record<string, unknown>
+    const text = (v: unknown) => (Array.isArray(v) ? v.join(' ') : typeof v === 'string' ? v : '') || undefined
+    return { dewey: text(d.dewey), series: text(d.series), size: text(d.size) }
+  } catch {
+    return null
+  }
+}
+
 /** Restituisce null se il catalogo non risponde. */
 export async function fetchSbn(params: { isbn: string } | { q: string }, signal?: AbortSignal): Promise<SbnBook[] | null> {
-  const wait = last + 200 - Date.now()
-  if (wait > 0) await new Promise((r) => setTimeout(r, wait))
-  last = Date.now()
+  await turn()
   try {
     const res = await fetch(`${BASE}?${new URLSearchParams(params)}`, { signal })
     if (!res.ok) return null

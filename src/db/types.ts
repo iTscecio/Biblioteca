@@ -16,6 +16,8 @@ export interface Book {
   genre?: string
   /** ISBN normalizzato a 13 cifre quando possibile, altrimenti come scritto. */
   isbn?: string
+  /** Codice a barre interno dei libri dei club, che non hanno l'ISBN. */
+  clubCode?: string
   year?: number
   pages?: number
   /** Fascia d'età consigliata: età minima e massima (massima vuota = senza limite). */

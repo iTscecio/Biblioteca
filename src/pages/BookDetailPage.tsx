@@ -45,6 +45,7 @@ export function BookDetailPage() {
     ['Anno', book.year?.toString()],
     ['Pagine', book.pages?.toString()],
     ['Fascia d’età', age],
+    ['Codice del club', book.clubCode],
     ['ISBN', book.isbn ? formatIsbn(book.isbn) : undefined],
   ]
   const shownFacts = facts.filter(([, v]) => v)
@@ -94,7 +95,7 @@ export function BookDetailPage() {
         {shownFacts.length > 0 && (
           <dl className="facts card">
             {shownFacts.map(([k, v]) => (
-              <div key={k} className={k === 'ISBN' ? 'facts__wide' : undefined}>
+              <div key={k} className={k === 'ISBN' || k === 'Codice del club' ? 'facts__wide' : undefined}>
                 <dt>{k}</dt>
                 <dd>{v}</dd>
               </div>

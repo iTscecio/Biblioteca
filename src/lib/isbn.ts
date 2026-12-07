@@ -49,6 +49,9 @@ export function normalizeIsbn(raw: string): { value: string; valid: boolean } {
   return { value: code, valid: false }
 }
 
+/** Codice a barre italiano che non è un ISBN: lo hanno i libri dei club (Euroclub, Mondolibri…). */
+export const isClubCode = (code: string) => /^8[0-3]/.test(code) && isValidIsbn13(code)
+
 /** 9788845292613 → 978-88-452-9261-3 (raggruppamento semplice per la lettura). */
 export function formatIsbn(code: string): string {
   if (/^\d{13}$/.test(code)) return `${code.slice(0, 3)}-${code.slice(3, 5)}-${code.slice(5, 8)}-${code.slice(8, 12)}-${code.slice(12)}`

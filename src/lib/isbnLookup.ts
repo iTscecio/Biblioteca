@@ -1,7 +1,7 @@
 import { isbn13to10 } from './isbn'
 import { fetchSbn, type SbnBook } from './sbn'
 
-export type IsbnBook = { title: string; author: string; publisher?: string; year?: number }
+export type IsbnBook = { title: string; author: string; publisher?: string; year?: number; sbnId?: string; novel?: boolean }
 export type IsbnResult = { status: 'ok'; book: IsbnBook } | { status: 'none' } | { status: 'offline' }
 
 /** Cerca un libro dal codice: prima le biblioteche italiane, poi Open Library. */
@@ -18,7 +18,7 @@ export async function lookupIsbn(isbn: string, signal?: AbortSignal): Promise<Is
   return { status: second === null || ol === null ? 'offline' : 'none' }
 }
 
-const pick = ({ fullTitle, author, publisher, year }: SbnBook): IsbnBook => ({ title: fullTitle, author, publisher, year })
+const pick = ({ fullTitle, author, publisher, year, id, novel }: SbnBook): IsbnBook => ({ title: fullTitle, author, publisher, year, sbnId: id, novel })
 
 type Doc = { title?: string; author_name?: string[]; editions?: { docs?: { title?: string; publisher?: string[]; publish_date?: string[] }[] } }
 
