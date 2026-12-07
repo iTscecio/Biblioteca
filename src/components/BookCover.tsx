@@ -27,13 +27,15 @@ type Props = {
   src?: string
   /** Nome per la transizione animata tra schermate (la copertina «vola» al nuovo posto). */
   transitionName?: string
+  /** Titolo da cui prendere il colore, se diverso (nel modulo, mentre si scrive). */
+  colorFrom?: string
 }
 
 /** Copertina: la foto se c'è, altrimenti una copertina tipografica con titolo e autore. */
-export function BookCover({ book, size = 'm', src, transitionName }: Props) {
+export function BookCover({ book, size = 'm', src, transitionName, colorFrom }: Props) {
   const saved = useCoverUrl(src ? undefined : book.coverId)
   const url = src ?? saved
-  const [bg, fg] = coverColors(book.title || '?')
+  const [bg, fg] = coverColors(colorFrom ?? (book.title || '?'))
   return (
     <span
       className={`cover cover--${size}`}

@@ -11,6 +11,9 @@
 .tile--cerca, .zoom-panel--cerca { background: #2f5d46; }
 .tile--profilo, .zoom-panel--profilo { background: #e9dcc3; }
 
+.zoom-panel--codici { background: #9a452c; }
+.zoom-panel--mano { background: #fffdf8; }
+
 .home,
 .section {
   flex: 1;

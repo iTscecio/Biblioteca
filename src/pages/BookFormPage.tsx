@@ -1,8 +1,9 @@
 import { AGE_PRESETS, BASE_GENRES } from '../lib/presets'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { BookCover } from '../components/BookCover'
 import { Icon } from '../components/Icon'
+import { PlacedScene } from '../components/PlacedScene'
 import { PositionPicker, type Position } from '../components/PositionPicker'
 import { Sheet } from '../components/Sheet'
 import { useToast } from '../components/Toast'
@@ -10,6 +11,8 @@ import { addBook, addCopy, findDuplicates, locationLabel, saveCover, updateBook,
 import { useBook, useBooks, useObjectUrl, useRooms, useUnits } from '../db/hooks'
 import { READING_LABELS, type Book, type BookInput, type ReadingStatus } from '../db/types'
 import { compressImage } from '../lib/image'
+import { canAnimate } from '../lib/motion'
+import { zoomOut } from '../lib/zoom'
 import { formatIsbn } from '../lib/isbn'
 import './form.css'
 
@@ -77,6 +80,8 @@ export function BookFormPage() {
   const [customAge, setCustomAge] = useState(false)
   const [dupes, setDupes] = useState<Book[]>([])
   const [saving, setSaving] = useState(false)
+  const [placed, setPlaced] = useState<string>()
+  const { state } = useLocation()
   const fileRef = useRef<HTMLInputElement>(null)
   const newCoverUrl = useObjectUrl(newCover ?? undefined)
 
@@ -88,6 +93,13 @@ export function BookFormPage() {
       setLoaded(true)
     }
   }, [editing, existing, loaded])
+
+  // Il colore della copertina cambia solo quando ti fermi, non a ogni lettera.
+  const [coverTitle, setCoverTitle] = useState('')
+  useEffect(() => {
+    const t = setTimeout(() => setCoverTitle(draft.title.trim()), 450)
+    return () => clearTimeout(t)
+  }, [draft.title])
 
   const genres = useMemo(() => {
     const set = new Set(BASE_GENRES)
@@ -158,8 +170,12 @@ export function BookFormPage() {
         navigate(`/libro/${id}`, { replace: true })
       } else {
         const newId = await addBook(input)
-        toast('Libro aggiunto alla libreria')
-        navigate(`/libro/${newId}`, { replace: true })
+        // Il libro è già salvato: la scenetta è solo da guardare (IMPR-030).
+        if (canAnimate()) setPlaced(newId)
+        else {
+          toast('Libro aggiunto alla libreria')
+          navigate(`/libro/${newId}`, { replace: true })
+        }
       }
     } catch {
       toast('Qualcosa non ha funzionato: il libro non è stato salvato')
@@ -186,15 +202,21 @@ export function BookFormPage() {
     await persist()
   }
 
+  const cancel = () => {
+    if ((state as { from?: string } | null)?.from === 'card') zoomOut('mano', () => navigate(-1))
+    else if (window.history.length > 1) navigate(-1)
+    else navigate('/')
+  }
+
   const ageSelected = AGE_PRESETS.find((p) => String(p.min ?? '') === draft.ageMin && String(p.max ?? '') === draft.ageMax)
-  const coverPreview = { title: draft.title || 'Titolo', author: draft.author, coverId: coverRemoved ? undefined : draft.coverId }
+  const coverPreview = { title: draft.title || 'Titolo', author: draft.author || 'Autore', coverId: coverRemoved ? undefined : draft.coverId }
   const hasCover = !!newCover || (!!draft.coverId && !coverRemoved)
   const positionText = locationLabel(draft.position, units, rooms)
 
   return (
     <div className="form-page">
       <header className="form-bar">
-        <button type="button" className="form-bar__btn" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}>
+        <button type="button" className="form-bar__btn" onClick={cancel}>
           Annulla
         </button>
         <h1 className="form-bar__title">{editing ? 'Modifica libro' : 'Nuovo libro'}</h1>
@@ -203,44 +225,40 @@ export function BookFormPage() {
         </button>
       </header>
 
-      <form id="book-form" className="form page-enter" onSubmit={onSubmit} noValidate>
-        <div className="form__top">
+      <form id="book-form" className="form" onSubmit={onSubmit} noValidate>
+        <div className="form__stage">
+          {/* La copertina si compone mentre scrivi; toccandola metti la foto vera. */}
           <button type="button" className="form__cover pressable" onClick={() => fileRef.current?.click()} aria-label={hasCover ? 'Cambia la foto della copertina' : 'Aggiungi la foto della copertina'}>
-            {hasCover ? (
-              <BookCover book={coverPreview} src={newCoverUrl} size="m" />
-            ) : (
-              <span className="form__cover-empty">
-                <Icon name="camera" size={26} />
-                {coverBusy ? 'Un attimo…' : 'Copertina'}
-              </span>
-            )}
+            <BookCover book={coverPreview} src={newCoverUrl} size="l" colorFrom={coverTitle || 'Titolo'} />
+            <span className="form__cover-photo">
+              <Icon name="camera" size={18} />
+              {coverBusy ? 'Un attimo…' : hasCover ? 'Cambia foto' : 'Metti la foto'}
+            </span>
           </button>
+          {hasCover && (
+            <button
+              type="button"
+              className="link-btn form__remove-cover"
+              onClick={() => {
+                setNewCover(null)
+                setCoverRemoved(true)
+              }}
+            >
+              Togli la foto
+            </button>
+          )}
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => onPickCover(e.target.files?.[0])} />
-          <div className="form__top-fields">
-            <label className="field">
-              Titolo *
-              <input id="f-title" className="input" value={draft.title} onChange={(e) => set('title', e.target.value)} aria-invalid={!!errors.title} autoComplete="off" enterKeyHint="next" />
-              {errors.title && <span className="field__error">{errors.title}</span>}
-            </label>
-            <label className="field">
-              Autore *
-              <input id="f-author" className="input" value={draft.author} onChange={(e) => set('author', e.target.value)} aria-invalid={!!errors.author} autoComplete="off" enterKeyHint="next" />
-              {errors.author && <span className="field__error">{errors.author}</span>}
-            </label>
-          </div>
         </div>
-        {hasCover && (
-          <button
-            type="button"
-            className="link-btn form__remove-cover"
-            onClick={() => {
-              setNewCover(null)
-              setCoverRemoved(true)
-            }}
-          >
-            Togli la foto
-          </button>
-        )}
+        <label className="field">
+          Titolo *
+          <input id="f-title" className="input" value={draft.title} onChange={(e) => set('title', e.target.value)} aria-invalid={!!errors.title} autoComplete="off" enterKeyHint="next" />
+          {errors.title && <span className="field__error">{errors.title}</span>}
+        </label>
+        <label className="field">
+          Autore *
+          <input id="f-author" className="input" value={draft.author} onChange={(e) => set('author', e.target.value)} aria-invalid={!!errors.author} autoComplete="off" enterKeyHint="next" />
+          {errors.author && <span className="field__error">{errors.author}</span>}
+        </label>
 
         <fieldset className="form__group">
           <legend className="field">Stato di lettura</legend>
@@ -345,6 +363,15 @@ export function BookFormPage() {
           {editing ? 'Salva le modifiche' : 'Aggiungi alla libreria'}
         </button>
       </form>
+
+      {placed && (
+        <PlacedScene
+          title={draft.title.trim()}
+          where={locationLabel(draft.position, units, rooms, { withSlot: false })}
+          neighbours={(books ?? []).filter((b) => b.id !== placed && !!draft.position.unitId && b.unitId === draft.position.unitId && b.cell === draft.position.cell)}
+          onDone={() => navigate(`/libro/${placed}`, { replace: true })}
+        />
+      )}
 
       <PositionPicker
         open={pickerOpen}

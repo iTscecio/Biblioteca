@@ -27,6 +27,8 @@ export type ScanItem = {
   ownGenre?: string
   ownAge?: string
   dupOfId?: string
+  /** Ripiano scelto quando il libro è stato letto (IMPR-029). */
+  pos?: Position
   selected: boolean
 }
 
@@ -35,7 +37,7 @@ export type Bulk = { genre: string; age: string }
 export const NO_BULK: Bulk = { genre: '', age: '' }
 
 export const isClub = (i: ScanItem) => isClubCode(i.isbn)
-export const newScan = (isbn: string): ScanItem => ({ isbn, status: 'wait', title: '', author: '', selected: false })
+export const newScan = (isbn: string, pos?: Position): ScanItem => ({ isbn, status: 'wait', title: '', author: '', selected: false, pos })
 export const scanReady = (i: ScanItem) => i.status !== 'wait' && !!i.title.trim() && !!i.author.trim()
 export const genreOf = (i: ScanItem, b: Bulk) => i.ownGenre ?? ((i.selected && b.genre) || i.genre || '')
 export const ageOf = (i: ScanItem, b: Bulk) => i.ownAge ?? (i.selected ? b.age : '')
@@ -73,7 +75,7 @@ export async function scanDetails(i: ScanItem): Promise<Pick<ScanItem, 'genre' |
   return { ...d, detailed: true }
 }
 
-export async function saveScans(items: ScanItem[], pos: Position, bulk: Bulk = NO_BULK): Promise<{ added: string[]; copies: number }> {
+export async function saveScans(items: ScanItem[], bulk: Bulk = NO_BULK): Promise<{ added: string[]; copies: number }> {
   const added: string[] = []
   let copies = 0
   for (const i of items) {
@@ -88,7 +90,7 @@ export async function saveScans(items: ScanItem[], pos: Position, bulk: Bulk = N
     const age = AGE_PRESETS.find((a) => a.label === ageOf(i, bulk))
     const code = isClub(i) ? { clubCode: i.isbn } : { isbn: i.isbn }
     added.push(
-      await addBook({ title: i.title, author: i.author, ...code, publisher: i.publisher, year: i.year, pages: i.pages, genre: genreOf(i, bulk), ageMin: age?.min, ageMax: age?.max, unitId: pos.unitId, cell: pos.cell }),
+      await addBook({ title: i.title, author: i.author, ...code, publisher: i.publisher, year: i.year, pages: i.pages, genre: genreOf(i, bulk), ageMin: age?.min, ageMax: age?.max, unitId: i.pos?.unitId, cell: i.pos?.cell }),
     )
   }
   return { added, copies }

@@ -3,17 +3,19 @@ import { isClubCode } from '../lib/isbn'
 import { startScanner } from '../lib/scanner'
 import '../pages/codici.css'
 
-type Props = { onCode: (code: string) => void; /** Cambia a ogni lettura: fa «battere» la cornice. */ flash?: string; tone?: string }
+type Props = { onCode: (code: string) => void; /** Cambia a ogni lettura: fa «battere» la cornice. */ flash?: string; tone?: string; /** Mentre si sceglie il ripiano non si legge niente. */ paused?: boolean }
 
 /** Riquadro con la fotocamera che legge i codici a barre. Si spegne da solo quando sparisce. */
-export function BarcodeCamera({ onCode, flash, tone = 'idle' }: Props) {
+export function BarcodeCamera({ onCode, flash, tone = 'idle', paused = false }: Props) {
   const [camera, setCamera] = useState<'starting' | 'on' | 'denied' | 'error'>('starting')
   const [attempt, setAttempt] = useState(0)
   const video = useRef<HTMLVideoElement>(null)
   const handler = useRef(onCode)
+  const stop = useRef(paused)
   useEffect(() => {
     handler.current = onCode
-  }, [onCode])
+    stop.current = paused
+  }, [onCode, paused])
 
   useEffect(() => {
     const el = video.current
@@ -30,7 +32,7 @@ export function BarcodeCamera({ onCode, flash, tone = 'idle' }: Props) {
     let inView = ''
     let club = { code: '', times: 0 }
     const onRead = (code: string) => {
-      if (code === inView) return
+      if (stop.current || code === inView) return
       // Un codice che non è un ISBN si accetta solo se resta inquadrato: magari l'ISBN è lì accanto.
       if (isClubCode(code)) {
         club = { code, times: club.code === code ? club.times + 1 : 1 }

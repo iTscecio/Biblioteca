@@ -1,18 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { BarcodeCamera } from '../components/BarcodeCamera'
 import { Chips } from '../components/Chips'
 import { Icon } from '../components/Icon'
 import { Sheet } from '../components/Sheet'
-import { PositionPicker, type Position } from '../components/PositionPicker'
+import type { Position } from '../components/PositionPicker'
+import { countBooks, placeName, ShelfSheet, validPos } from '../components/ShelfSheet'
 import { useToast } from '../components/Toast'
 import { useBooks, useRooms, useUnits } from '../db/hooks'
-import { locationLabel } from '../db/books'
+import { locationLabel, unitCells } from '../db/books'
 import { ageOf, genreOf, isClub, newScan, NO_BULK, resolveScan, saveScans, scanDetails, scanReady, withDuplicate, type Bulk, type ScanItem } from '../db/codici'
+import type { Room, Unit } from '../db/types'
 import { isClubCode, normalizeIsbn } from '../lib/isbn'
 import { AGE_PRESETS, ageText, BASE_GENRES } from '../lib/presets'
 import { getJsonPref, setJsonPref } from '../lib/prefs'
 import { pluralBooks } from '../lib/text'
+import { zoomOut } from '../lib/zoom'
 import { ClubSheet } from './ClubSheet'
 import './foto.css'
 import './codici.css'
@@ -23,8 +26,12 @@ const SAVED = 'codici.lista'
 const BULK = 'codici.tutti'
 const AGES = AGE_PRESETS.map((a) => a.label)
 
+/** Chi si sta mettendo a posto: i prossimi libri da leggere oppure alcuni già letti. */
+type Moving = 'start' | 'next' | string[]
+
 export function CodiciPage() {
   const navigate = useNavigate()
+  const { state } = useLocation()
   const toast = useToast()
   const rooms = useRooms()
   const units = useUnits()
@@ -32,12 +39,16 @@ export function CodiciPage() {
   const [view, setView] = useState<'scan' | 'list'>('scan')
   const [pos, setPos] = useState<Position>(() => getJsonPref<Position>('foto.pos', {}))
   // La lista resta salvata: se l'iPhone chiude l'app a metà, si riprende da qui.
-  const [items, setItems] = useState<ScanItem[]>(() => getJsonPref<ScanItem[]>(SAVED, []))
+  const [items, setItems] = useState<ScanItem[]>(() => getJsonPref<ScanItem[]>(SAVED, []).map((i) => ({ ...i, pos: i.pos ?? getJsonPref<Position>('foto.pos', {}) })))
   const [bulk, setBulkState] = useState<Bulk>(() => getJsonPref<Bulk>(BULK, NO_BULK))
   const [bulkSheet, setBulkSheet] = useState<'genre' | 'age'>()
   const [lastIsbn, setLastIsbn] = useState<string>()
   const [notice, setNotice] = useState<string>()
-  const [picker, setPicker] = useState(false)
+  // Ogni volta si parte scegliendo il ripiano, così non ci si dimentica (IMPR-029).
+  const [moving, setMoving] = useState<Moving | undefined>('start')
+  const [shown, setShown] = useState<Moving>('start')
+  if (moving && moving !== shown) setShown(moving)
+  const shelfNow = useRef(pos)
   const [typing, setTyping] = useState(false)
   const [editIsbn, setEditIsbn] = useState<string>()
   const [saving, setSaving] = useState(false)
@@ -68,8 +79,18 @@ export function CodiciPage() {
     }
   }, [items])
   useEffect(() => {
-    if (units && pos.unitId && !units.some((u) => u.id === pos.unitId)) setPos({})
-  }, [units, pos.unitId])
+    if (units) setPos((p) => validPos(p, units))
+  }, [units])
+  useEffect(() => {
+    shelfNow.current = pos
+  }, [pos])
+  useEffect(() => {
+    window.scrollTo?.(0, 0)
+  }, [view])
+  // Senza mobili non c'è niente da scegliere.
+  useEffect(() => {
+    if (units?.length === 0) setMoving((m) => (m === 'start' ? undefined : m))
+  }, [units])
 
   const resolve = useCallback(async (item: ScanItem) => {
     const done = await resolveScan(item).catch((): ScanItem => ({ ...item, status: 'offline' }))
@@ -93,7 +114,7 @@ export function CodiciPage() {
       setLastIsbn(value)
       if (seen.current.has(value)) return
       seen.current.add(value)
-      const item = newScan(value)
+      const item = newScan(value, shelfNow.current)
       setItems((l) => [item, ...l])
       void resolve(item)
     },
@@ -124,6 +145,19 @@ export function CodiciPage() {
   }
   const last = items.find((i) => i.isbn === lastIsbn) ?? items[0]
   const ready = items.filter((i) => i.selected && scanReady(i))
+  const placeOf = (i: ScanItem) => validPos(i.pos, units)
+  const counts = countBooks([...(books ?? []), ...items.filter((i) => i.status !== 'dup').map(placeOf)])
+  // Nella lista i libri sono divisi per ripiano; quelli già in libreria stanno in fondo.
+  const groups = new Map<string, { title: string; sub?: string; items: ScanItem[]; dup: boolean }>()
+  for (const i of [...items.filter((x) => x.status !== 'dup'), ...items.filter((x) => x.status === 'dup')]) {
+    const dup = i.status === 'dup'
+    const p = placeOf(i)
+    const key = dup ? 'dup' : `${p.unitId ?? ''}|${p.cell ?? ''}`
+    const g = groups.get(key) ?? { ...(dup ? { title: 'Già in libreria' } : placeName(p, units, rooms)), items: [], dup }
+    g.items.push(i)
+    groups.set(key, g)
+  }
+  const back = () => ((state as { from?: string } | null)?.from === 'card' ? zoomOut('codici', () => navigate(-1)) : navigate('/aggiungi'))
   const editing = items.find((i) => i.isbn === editIsbn)
 
   async function save() {
@@ -132,7 +166,10 @@ export function CodiciPage() {
       // Si aspetta qualche secondo il genere dei libri appena letti, ma senza bloccare il salvataggio.
       await Promise.race([Promise.all(details.current.values()), new Promise((r) => setTimeout(r, 6000))])
       await new Promise((r) => setTimeout(r, 50))
-      const { added, copies } = await saveScans(latest.current, pos, bulk)
+      const { added, copies } = await saveScans(
+        latest.current.map((i) => ({ ...i, pos: validPos(i.pos, units) })),
+        bulk,
+      )
       setBulk(NO_BULK)
       // Restano solo i libri ancora da completare; gli altri sono salvati o lasciati fuori apposta.
       const left = items.filter((i) => !scanReady(i))
@@ -149,24 +186,28 @@ export function CodiciPage() {
     }
   }
 
+  const choose = (p: Position) => {
+    shelfNow.current = p
+    setPos(p)
+    setJsonPref('foto.pos', p)
+  }
+
   return (
-    <div className="foto codici page-enter">
+    <div className="foto codici">
       {view === 'scan' ? (
         <>
-          <header className="codici__top">
-            <button type="button" className="foto__back" aria-label="Indietro" onClick={() => navigate('/aggiungi')}>
+          <header className="codici__top codici__top--scan">
+            <button type="button" className="foto__back" aria-label="Indietro" onClick={back}>
               <Icon name="back" size={22} />
             </button>
-            <button type="button" className="codici__where" onClick={() => setPicker(true)}>
-              <span>{locationLabel(pos, units, rooms, { withRoom: false, withSlot: false }) ?? 'Senza posizione'}</span>
-              <b>Cambia</b>
-            </button>
-          </header>
-          <div className="foto__intro">
             <h1>Inquadra i codici</h1>
-            <p>Il codice a barre è sul retro. Un libro dopo l’altro, senza toccare niente.</p>
-          </div>
-          <BarcodeCamera onCode={add} flash={lastIsbn} tone={last && lastIsbn ? TONE[last.status] : 'idle'} />
+          </header>
+          <ShelfBar pos={pos} units={units} rooms={rooms} counts={counts} onCell={(cell) => choose({ unitId: pos.unitId, cell })} onOther={() => setMoving('next')} />
+          {moving === 'start' ? (
+            <div className="codici__camera" />
+          ) : (
+            <BarcodeCamera onCode={add} flash={lastIsbn} tone={last && lastIsbn ? TONE[last.status] : 'idle'} paused={!!moving || typing} />
+          )}
           <div className="codici__last" aria-live="polite">
             {notice && <p className="foto__note">{notice}</p>}
             {last && (
@@ -176,6 +217,11 @@ export function CodiciPage() {
                   <span className="foto__item-title">{titleOf(last)}</span>
                   <span className="foto__item-sub">{sub(last)}</span>
                 </span>
+                {last.status !== 'dup' && (
+                  <button type="button" className="codici__tag pressable" aria-label={`Sposta: ora è in ${placeName(placeOf(last), units, rooms).title}`} onClick={() => setMoving([last.isbn])}>
+                    {placeName(placeOf(last), units, rooms).title}
+                  </button>
+                )}
               </div>
             )}
             <button type="button" className="link-btn codici__type" onClick={() => setTyping(true)}>
@@ -230,8 +276,21 @@ export function CodiciPage() {
               </div>
             </section>
           )}
-          <ul className="foto__list codici__list">
-            {items.map((i) => (
+          {[...groups].map(([key, g]) => (
+            <section key={key} className="codici__group" aria-label={g.title}>
+              <header className={`codici__plank${g.dup ? ' codici__plank--dup' : ''}`}>
+                <span>
+                  <h2>{g.title}</h2>
+                  <small>{[pluralBooks(g.items.length), g.sub].filter(Boolean).join(' · ')}</small>
+                </span>
+                {!g.dup && !!units?.length && (
+                  <button type="button" className="pressable" aria-label={`Sposta i libri di ${g.title}`} onClick={() => setMoving(g.items.map((i) => i.isbn))}>
+                    Sposta
+                  </button>
+                )}
+              </header>
+              <ul className="foto__list codici__list">
+            {g.items.map((i) => (
               <li key={i.isbn} className={`foto__item foto__item--${TONE[i.status]}`}>
                 <button
                   type="button"
@@ -254,18 +313,14 @@ export function CodiciPage() {
                 </button>
               </li>
             ))}
-            {!items.length && <li className="foto__empty">Nessun libro nella lista.</li>}
-          </ul>
+              </ul>
+            </section>
+          ))}
+          {!items.length && <p className="foto__empty">Nessun libro nella lista.</p>}
           <footer className="foto__bar">
             <button type="button" className="btn btn--primary btn--block pressable" disabled={!ready.length || saving} onClick={save}>
               {saving ? 'Salvo…' : ready.length ? `Aggiungi ${pluralBooks(ready.length)}` : 'Spunta i libri da aggiungere'}
             </button>
-            <p className="foto__where-line">
-              Tutti in {locationLabel(pos, units, rooms, { withSlot: false }) ?? 'Senza posizione'} ·{' '}
-              <button type="button" className="link-btn" onClick={() => setPicker(true)}>
-                Cambia
-              </button>
-            </p>
           </footer>
         </>
       )}
@@ -303,6 +358,8 @@ export function CodiciPage() {
       <EditSheet
         item={editing && isClub(editing) && !scanReady(editing) ? undefined : editing}
         bulk={bulk}
+        onMove={(isbn) => setMoving([isbn])}
+        place={editing && editing.status !== 'dup' && units?.length ? placeName(placeOf(editing), units, rooms).title : undefined}
         onClose={() => setEditIsbn(undefined)}
         onRemove={remove}
         onApply={async (title, author, own) => {
@@ -314,18 +371,67 @@ export function CodiciPage() {
           setEditIsbn(undefined)
         }}
       />
-      <PositionPicker
-        open={picker}
-        value={pos}
-        onClose={() => setPicker(false)}
+      <ShelfSheet
+        open={!!moving && !!units}
+        units={units}
+        rooms={rooms}
+        title={Array.isArray(shown) ? (shown.length === 1 ? 'Dove va questo libro?' : `Dove vanno ${pluralBooks(shown.length)}?`) : 'Quale ripiano riempi?'}
+        verb={Array.isArray(shown) ? 'Metti' : 'Riempi'}
+        hint={shown === 'start' && pos.unitId ? `L’ultima volta: ${placeName(pos, units, rooms).title}.` : undefined}
+        value={Array.isArray(moving) ? validPos(items.find((i) => i.isbn === moving[0])?.pos, units) : validPos(pos, units)}
+        counts={counts}
+        onClose={() => setMoving(undefined)}
         onConfirm={(p) => {
-          const next = { unitId: p.unitId, cell: p.cell }
-          setPos(next)
-          setJsonPref('foto.pos', next)
-          setPicker(false)
+          if (Array.isArray(moving)) setItems((l) => l.map((i) => (moving.includes(i.isbn) ? { ...i, pos: p } : i)))
+          else choose(p)
+          setMoving(undefined)
         }}
       />
     </div>
+  )
+}
+
+type BarProps = { pos: Position; units?: Unit[]; rooms?: Room[]; counts: Map<string, number>; onCell: (cell: string) => void; onOther: () => void }
+
+/** Il ripiano che stai riempiendo, in grande, con gli altri vani a un tocco (IMPR-029). */
+function ShelfBar({ pos, units, rooms, counts, onCell, onOther }: BarProps) {
+  const unit = units?.find((u) => u.id === pos.unitId)
+  const cells = unit ? unitCells(unit) : []
+  const name = placeName(pos, units, rooms)
+  const on = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    on.current?.scrollIntoView?.({ inline: 'center', block: 'nearest' })
+  }, [pos.unitId, pos.cell])
+  return (
+    <section className="shelf-bar" aria-label="Ripiano">
+      <div className="shelf-bar__head">
+        <div aria-live="polite">
+          <small>Stai riempiendo</small>
+          <b key={`${pos.unitId}-${pos.cell}`} className={name.title.length > 9 ? 'is-long' : undefined}>
+            {name.title}
+          </b>
+          {name.sub && <span>{name.sub}</span>}
+        </div>
+        {!!units?.length && (
+          <button type="button" className="shelf-bar__other pressable" onClick={onOther}>
+            {unit ? 'Altro mobile' : 'Scegli'}
+          </button>
+        )}
+      </div>
+      {cells.length > 1 && (
+        <div className="shelf-bar__cells" role="radiogroup" aria-label="Vano">
+          {cells.map((c) => {
+            const n = counts.get(`${pos.unitId}|${c}`) ?? 0
+            return (
+              <button key={c} ref={c === pos.cell ? on : undefined} type="button" role="radio" aria-checked={c === pos.cell} aria-label={`Vano ${c}, ${n ? pluralBooks(n) : 'vuoto'}`} className="shelf-cell" onClick={() => onCell(c)}>
+                {c}
+                <small>{n || 'vuoto'}</small>
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -370,9 +476,9 @@ function TypeSheet({ open, onClose, onAdd }: { open: boolean; onClose: () => voi
 
 const SHORT_GENRES = ['Narrativa', 'Gialli', 'Fantasy', 'Classici', 'Ragazzi']
 
-type EditProps = { item?: ScanItem; bulk: Bulk; onClose: () => void; onApply: (title: string, author: string, own: Pick<ScanItem, 'ownGenre' | 'ownAge'>) => void; onRemove: (isbn: string) => void }
+type EditProps = { item?: ScanItem; bulk: Bulk; place?: string; onMove: (isbn: string) => void; onClose: () => void; onApply: (title: string, author: string, own: Pick<ScanItem, 'ownGenre' | 'ownAge'>) => void; onRemove: (isbn: string) => void }
 
-function EditSheet({ item, bulk, onClose, onApply, onRemove }: EditProps) {
+function EditSheet({ item, bulk, place, onMove, onClose, onApply, onRemove }: EditProps) {
   const [title, setTitle] = useState('')
   const [author, setAuthor] = useState('')
   // undefined = non toccato: resta quello del catalogo o quello scelto per tutti.
@@ -415,6 +521,15 @@ function EditSheet({ item, bulk, onClose, onApply, onRemove }: EditProps) {
           Autore
           <input className="input" value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="Nome e cognome" />
         </label>
+        {item && place && (
+          <div className="field">
+            Ripiano
+            <button type="button" className="codici__place pressable" onClick={() => onMove(item.isbn)}>
+              <span>{place}</span>
+              <b>Sposta</b>
+            </button>
+          </div>
+        )}
         {item?.status !== 'dup' && (
           <>
             <div className="field">

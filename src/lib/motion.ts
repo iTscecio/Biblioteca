@@ -6,3 +6,8 @@ export function prefersReducedMotion(): boolean {
 export function motionMs(ms: number): number {
   return prefersReducedMotion() ? 0 : ms
 }
+
+/** Le animazioni grandi si fanno solo se il telefono le regge e l'utente le vuole. */
+export function canAnimate(): boolean {
+  return typeof Element !== 'undefined' && typeof Element.prototype.animate === 'function' && !prefersReducedMotion()
+}
