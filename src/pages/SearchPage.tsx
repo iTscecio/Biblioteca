@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BookCover } from '../components/BookCover'
 import { Icon } from '../components/Icon'
@@ -9,10 +9,11 @@ import { ButtonLink, EmptyState } from '../components/ui'
 import { locationLabel } from '../db/books'
 import { useBooks, useRooms, useSavedFilters, useUnits } from '../db/hooks'
 import { deleteFilter, saveFilter } from '../db/savedFilters'
-import { READING_LABELS, type Book, type ReadingStatus, type SavedFilter } from '../db/types'
+import { READING_LABELS, type Book, type ReadingStatus, type Room, type SavedFilter } from '../db/types'
 import { addRecent, clearRecent, getRecent, removeRecent } from '../lib/recent'
-import { AGE_FILTERS, describeFilters, hasActiveFilters, searchBooks, type SearchFilters, type SearchResult } from '../lib/search'
+import { AGE_FILTERS, countFilters, describeFilters, FILTER_KEYS, filterLabel, hasActiveFilters, isChosen, searchBooks, toggleFilter, upgradeFilters, type FilterKey, type SearchFilters, type SearchResult } from '../lib/search'
 import { pluralBooks } from '../lib/text'
+import { FindByCodeSheet } from './FindByCodeSheet'
 import './search.css'
 import './sections.css'
 
@@ -33,7 +34,7 @@ const SESSION_KEY = 'biblioteca.ricerca'
 function loadSession(): { q: string; f: SearchFilters } {
   try {
     const v = JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? 'null')
-    if (v && typeof v.q === 'string' && typeof v.f === 'object') return v
+    if (v && typeof v.q === 'string' && typeof v.f === 'object') return { q: v.q, f: upgradeFilters(v.f) }
   } catch {
     // ignorato
   }
@@ -58,7 +59,8 @@ export function SearchPage() {
   const [query, setQueryState] = useState(() => loadSession().q)
   const [filters, setFiltersState] = useState<SearchFilters>(() => loadSession().f)
   const [recent, setRecent] = useState<string[]>(getRecent)
-  const [moreOpen, setMoreOpen] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [codeOpen, setCodeOpen] = useState(false)
   const [saveOpen, setSaveOpen] = useState(false)
   const [toDelete, setToDelete] = useState<SavedFilter | null>(null)
 
@@ -75,10 +77,8 @@ export function SearchPage() {
     setQueryState(q)
     setFiltersState(f)
   }
-  const toggle = <K extends keyof SearchFilters>(key: K, value: SearchFilters[K]) => {
-    const same = JSON.stringify(filters[key]) === JSON.stringify(value)
-    setFilters({ ...filters, [key]: same ? undefined : value })
-  }
+  const closeFilters = useCallback(() => setFiltersOpen(false), [])
+  const closeCode = useCallback(() => setCodeOpen(false), [])
 
   const outcome = useMemo(() => searchBooks(books ?? [], query, filters, units ?? [], rooms ?? []), [books, query, filters, units, rooms])
   const active = query.trim().length > 0 || hasActiveFilters(filters)
@@ -90,12 +90,6 @@ export function SearchPage() {
     const t = setTimeout(() => setRecent(addRecent(q)), 1400)
     return () => clearTimeout(t)
   }, [query, outcome.results.length])
-
-  const genres = useMemo(() => {
-    const count = new Map<string, number>()
-    books?.forEach((b) => b.genre && count.set(b.genre, (count.get(b.genre) ?? 0) + 1))
-    return [...count.entries()].sort((a, b) => b[1] - a[1]).map(([g]) => g)
-  }, [books])
 
   if (!books)
     return (
@@ -117,8 +111,7 @@ export function SearchPage() {
     )
   }
 
-  const statusKeys = Object.keys(READING_LABELS) as ReadingStatus[]
-  const moreCount = (filters.publisher ? 1 : 0) + (filters.place ? 1 : 0)
+  const chosen = countFilters(filters)
   const summary = describeFilters(query, filters, rooms ?? [], READING_LABELS)
 
   const showWhere = (b: Book) => {
@@ -154,110 +147,58 @@ export function SearchPage() {
             ×
           </button>
         )}
-      </div>
-
-      {genres.length > 0 && (
-        <div className="genre-shelf">
-          <div className={`genre-shelf__books${filters.genre ? ' has-choice' : ''}`} role="group" aria-label="Genere">
-            {genres.map((g, i) => {
-              const [background, color] = GENRE_COLORS[i % GENRE_COLORS.length]
-              return (
-                <button key={g} type="button" aria-pressed={filters.genre === g} onClick={() => toggle('genre', g)} style={{ background, color, height: Math.min(178, Math.max(134, g.length * 9.5 + 34) + ((i * 7) % 4) * 6) }}>
-                  <span>{g}</span>
-                </button>
-              )
-            })}
-          </div>
-          <div className="genre-shelf__plank" />
-        </div>
-      )}
-
-      <div className="filter-rows">
-        <div className="chip-row" role="group" aria-label="Fascia d’età">
-          {AGE_FILTERS.map((a) => (
-            <button key={a.id} type="button" className="chip pressable" aria-pressed={filters.age === a.id} onClick={() => toggle('age', a.id)}>
-              {a.label}
-            </button>
-          ))}
-        </div>
-        <div className="chip-row" role="group" aria-label="Stato di lettura">
-          {statusKeys.map((s) => (
-            <button key={s} type="button" className="chip pressable" aria-pressed={filters.status === s} onClick={() => toggle('status', s)}>
-              {READING_LABELS[s]}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="search-tools">
-        <button type="button" className="link-btn search-tools__more" onClick={() => setMoreOpen(true)}>
-          <Icon name="filter" size={16} /> Altri filtri{moreCount ? ` (${moreCount})` : ' · editore, posizione'}
+        <button type="button" className="search-box__code pressable" aria-label="Cerca con il codice a barre" onClick={() => setCodeOpen(true)}>
+          <Icon name="barcode" size={24} />
         </button>
-        {active && (
-          <button type="button" className="link-btn link-btn--danger" onClick={() => setBoth('', {})}>
-            Azzera
+      </div>
+
+      <div className={`filter-bar${chosen ? ' filter-bar--wrap' : ''}`}>
+        <button type="button" className="chip filter-bar__open pressable" aria-pressed={chosen > 0} aria-haspopup="dialog" onClick={() => setFiltersOpen(true)}>
+          <Icon name="filter" size={16} /> Filtri{chosen ? ` · ${chosen}` : ''}
+        </button>
+        {FILTER_KEYS.flatMap((k) =>
+          ((filters[k] ?? []) as unknown[]).map((v) => {
+            const label = filterLabel(k, v, rooms ?? [], READING_LABELS)
+            return (
+              <button key={`${k}${JSON.stringify(v)}`} type="button" className="chip pressable" aria-label={`Togli il filtro «${label}»`} onClick={() => setFilters(toggleFilter(filters, k, v))}>
+                {label} <span aria-hidden="true">×</span>
+              </button>
+            )
+          }),
+        )}
+        {!active &&
+          saved?.map((f) => (
+            <button key={f.id} type="button" className="chip pressable" onClick={() => setBoth(f.query, upgradeFilters(f.filters))}>
+              <Icon name="bookmark" size={16} /> {f.name}
+            </button>
+          ))}
+        {!active &&
+          recent.map((r) => (
+            <span key={r} className="recent-chip">
+              <button type="button" className="recent-chip__main pressable" onClick={() => setQuery(r)}>
+                <Icon name="clock" size={16} /> {r}
+              </button>
+              <button type="button" className="recent-chip__x" aria-label={`Togli «${r}» dalle recenti`} onClick={() => setRecent(removeRecent(r))}>
+                ×
+              </button>
+            </span>
+          ))}
+        {!active && recent.length > 1 && (
+          <button type="button" className="link-btn" onClick={() => (clearRecent(), setRecent([]))}>
+            Cancella recenti
           </button>
         )}
       </div>
 
-      {!active && (recent.length > 0 || (saved && saved.length > 0)) && (
-        <div className="search-idle stagger">
-          {recent.length > 0 && (
-            <section>
-              <div className="search-idle__head">
-                <h2>Ricerche recenti</h2>
-                <button type="button" className="link-btn" onClick={() => (clearRecent(), setRecent([]))}>
-                  Cancella
-                </button>
-              </div>
-              <div className="chips">
-                {recent.map((r) => (
-                  <span key={r} className="recent-chip">
-                    <button type="button" className="recent-chip__main pressable" onClick={() => setQuery(r)}>
-                      <Icon name="clock" size={14} /> {r}
-                    </button>
-                    <button type="button" className="recent-chip__x" aria-label={`Togli «${r}» dalle recenti`} onClick={() => setRecent(removeRecent(r))}>
-                      ×
-                    </button>
-                  </span>
-                ))}
-              </div>
-            </section>
-          )}
-          {saved && saved.length > 0 && (
-            <section>
-              <div className="search-idle__head">
-                <h2>Filtri salvati</h2>
-              </div>
-              <ul className="saved-list">
-                {saved.map((f) => (
-                  <li key={f.id} className="saved-item">
-                    <button
-                      type="button"
-                      className="saved-item__main pressable"
-                      onClick={() => setBoth(f.query, f.filters)}
-                    >
-                      <span className="saved-item__icon">
-                        <Icon name="bookmark" size={18} />
-                      </span>
-                      <span className="saved-item__text">
-                        <b>{f.name}</b>
-                        <span>{describeFilters(f.query, f.filters, rooms ?? [], READING_LABELS)}</span>
-                      </span>
-                    </button>
-                    <button type="button" className="icon-btn" aria-label={`Elimina il filtro «${f.name}»`} onClick={() => setToDelete(f)}>
-                      <Icon name="trash" size={17} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </div>
-      )}
-
       <section className="results">
-          <p className="results__count" role="status">{pluralBooks(outcome.results.length)}</p>
+          <div className="results__head">
+            <p className="results__count" role="status">{pluralBooks(outcome.results.length)}</p>
+            {active && (
+              <button type="button" className="link-btn link-btn--danger" onClick={() => setBoth('', {})}>
+                Azzera
+              </button>
+            )}
+          </div>
           {outcome.correctedTo && <p className="results__fix">Risultati anche per «{outcome.correctedTo}»</p>}
           <ul className="cover-grid">
             {outcome.results.map((r) => (
@@ -265,22 +206,25 @@ export function SearchPage() {
             ))}
           </ul>
           {outcome.results.length === 0 && <p className="search-hint">Nessun libro corrisponde. Prova a togliere un filtro o a scrivere meno parole.</p>}
-          {hasActiveFilters(filters) && (
-            <button type="button" className="save-filter pressable" onClick={() => setSaveOpen(true)}>
-              <Icon name="bookmark" size={18} /> Salva questi filtri
-            </button>
-          )}
         </section>
 
-      <MoreFilters
-        open={moreOpen}
-        onClose={() => setMoreOpen(false)}
+      <FiltersSheet
+        open={filtersOpen}
+        onClose={closeFilters}
         books={books}
         filters={filters}
         onChange={setFilters}
         rooms={rooms ?? []}
         resultCount={outcome.results.length}
+        saved={saved ?? []}
+        onDelete={setToDelete}
+        onSave={() => {
+          setFiltersOpen(false)
+          setSaveOpen(true)
+        }}
       />
+
+      <FindByCodeSheet open={codeOpen} onClose={closeCode} onWhere={showWhere} />
 
       <SaveFilterSheet
         open={saveOpen}
@@ -336,7 +280,14 @@ function ResultCard({ r, where, onWhere, onOpen }: { r: SearchResult; where?: st
   )
 }
 
-function MoreFilters({
+const byCount = (values: (string | undefined)[]) => {
+  const count = new Map<string, number>()
+  values.forEach((v) => v && count.set(v, (count.get(v) ?? 0) + 1))
+  return [...count.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'it')).map(([v]) => v)
+}
+
+/** Tutti i filtri in un foglio solo, con più scelte insieme (IMPR-032). */
+function FiltersSheet({
   open,
   onClose,
   books,
@@ -344,62 +295,108 @@ function MoreFilters({
   onChange,
   rooms,
   resultCount,
+  saved,
+  onDelete,
+  onSave,
 }: {
   open: boolean
   onClose: () => void
   books: Book[]
   filters: SearchFilters
   onChange: (f: SearchFilters) => void
-  rooms: { id: string; name: string }[]
+  rooms: Room[]
   resultCount: number
+  saved: SavedFilter[]
+  onDelete: (f: SavedFilter) => void
+  onSave: () => void
 }) {
-  const publishers = useMemo(() => {
-    const set = new Map<string, number>()
-    books.forEach((b) => b.publisher && set.set(b.publisher, (set.get(b.publisher) ?? 0) + 1))
-    return [...set.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'it')).map(([p]) => p)
-  }, [books])
-  const placeOn = (p: SearchFilters['place']) => JSON.stringify(filters.place) === JSON.stringify(p)
-  const setPlace = (p: SearchFilters['place']) => onChange({ ...filters, place: placeOn(p) ? undefined : p })
+  const genres = useMemo(() => byCount(books.map((b) => b.genre)), [books])
+  const publishers = useMemo(() => byCount(books.map((b) => b.publisher)), [books])
+  const group = (key: FilterKey, title: string, values: unknown[]) => (
+    <div className="field" role="group" aria-label={title}>
+      {title}
+      <div className="chips">
+        {values.map((v) => (
+          <button key={JSON.stringify(v)} type="button" className="chip pressable" aria-pressed={isChosen(filters, key, v)} onClick={() => onChange(toggleFilter(filters, key, v))}>
+            {key === 'age' ? AGE_FILTERS.find((a) => a.id === v)?.label : filterLabel(key, v, rooms, READING_LABELS)}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
 
   return (
     <Sheet
       open={open}
       onClose={onClose}
-      title="Altri filtri"
+      title="Filtri"
       footer={
-        <button type="button" className="btn btn--primary btn--block pressable" onClick={onClose}>
-          {resultCount === 1 ? 'Mostra 1 risultato' : `Mostra ${resultCount} risultati`}
-        </button>
+        <>
+          <button type="button" className="btn btn--primary btn--block pressable" onClick={onClose}>
+            {resultCount === 0 ? 'Nessun libro così' : `Mostra ${pluralBooks(resultCount)}`}
+          </button>
+          {hasActiveFilters(filters) && (
+            <div className="filters__foot">
+              <button type="button" className="link-btn" onClick={onSave}>
+                <Icon name="bookmark" size={18} /> Salva questi filtri
+              </button>
+              <button type="button" className="link-btn link-btn--danger" onClick={() => onChange({})}>
+                Togli tutti
+              </button>
+            </div>
+          )}
+        </>
       }
     >
-      <div className="field">
-        Casa editrice
-        {publishers.length === 0 ? (
-          <span className="field__hint">Nessun libro ha ancora la casa editrice.</span>
-        ) : (
-          <div className="chips">
-            {publishers.map((p) => (
-              <button key={p} type="button" className="chip pressable" aria-pressed={filters.publisher === p} onClick={() => onChange({ ...filters, publisher: filters.publisher === p ? undefined : p })}>
-                {p}
-              </button>
-            ))}
+      <div className="filters">
+        {genres.length > 0 && (
+          <div className="field">
+            Genere
+            <div className="genre-shelf genre-shelf--sheet">
+              <div className={`genre-shelf__books${filters.genre?.length ? ' has-choice' : ''}`} role="group" aria-label="Genere">
+                {genres.map((g, i) => {
+                  const [background, color] = GENRE_COLORS[i % GENRE_COLORS.length]
+                  return (
+                    <button key={g} type="button" aria-pressed={isChosen(filters, 'genre', g)} onClick={() => onChange(toggleFilter(filters, 'genre', g))} style={{ background, color, height: Math.min(150, Math.max(108, g.length * 8.5 + 26) + ((i * 7) % 4) * 4) }}>
+                      <span>{g}</span>
+                    </button>
+                  )
+                })}
+              </div>
+              <div className="genre-shelf__plank" />
+            </div>
+          </div>
+        )}
+        {group('age', 'Età', AGE_FILTERS.map((a) => a.id))}
+        {group('status', 'Lettura', Object.keys(READING_LABELS) as ReadingStatus[])}
+        {group('place', 'Dove si trova', [...rooms.map((r) => ({ roomId: r.id })), { unplaced: true }])}
+        {publishers.length > 0 && (
+          <details className="filters__more" open={!!filters.publisher?.length || undefined}>
+            <summary>
+              Casa editrice <Icon name="chevron" size={18} />
+            </summary>
+            {group('publisher', 'Scegli una o più case editrici', publishers)}
+          </details>
+        )}
+        {saved.length > 0 && (
+          <div className="field">
+            Filtri salvati
+            <ul className="saved-list">
+              {saved.map((f) => (
+                <li key={f.id} className="saved-item">
+                  <span className="saved-item__text">
+                    <b>{f.name}</b>
+                    <span>{describeFilters(f.query, upgradeFilters(f.filters), rooms, READING_LABELS)}</span>
+                  </span>
+                  <button type="button" className="icon-btn" aria-label={`Elimina il filtro «${f.name}»`} onClick={() => onDelete(f)}>
+                    <Icon name="trash" size={17} />
+                  </button>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
       </div>
-      <div className="field">
-        Dove si trova
-        <div className="chips">
-          {rooms.map((r) => (
-            <button key={r.id} type="button" className="chip pressable" aria-pressed={placeOn({ roomId: r.id })} onClick={() => setPlace({ roomId: r.id })}>
-              {r.name}
-            </button>
-          ))}
-          <button type="button" className="chip pressable" aria-pressed={placeOn({ unplaced: true })} onClick={() => setPlace({ unplaced: true })}>
-            Senza posizione
-          </button>
-        </div>
-      </div>
-      <p className="field__hint">{pluralBooks(resultCount)} con i filtri scelti.</p>
     </Sheet>
   )
 }

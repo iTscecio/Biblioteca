@@ -27,6 +27,20 @@
 .search-box input::-webkit-search-cancel-button {
   display: none;
 }
+.search-box__code {
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  margin-right: -3px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--c-green);
+  color: var(--c-on-green);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 .search-box__clear {
   width: 40px;
   height: 40px;
@@ -38,11 +52,72 @@
   line-height: 1;
 }
 
-.filter-rows {
+/* Una riga sola: Filtri, poi le scelte attive oppure filtri salvati e ricerche recenti (IMPR-032) */
+.filter-bar {
+  display: flex;
+  gap: 8px;
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 0 var(--gutter);
+  overflow-x: auto;
+}
+.filter-bar--wrap {
+  flex-wrap: wrap;
+}
+.filter-bar > * {
+  flex-shrink: 0;
+  max-width: 100%;
+}
+.filter-bar .chip,
+.filters .chip {
+  min-height: var(--tap);
+  border-radius: 22px;
+  font-size: 15px;
+}
+.filter-bar .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.filters {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin: 0 calc(-1 * var(--gutter)) 0;
+  gap: 16px;
+}
+.filters .field {
+  font-size: 14px;
+}
+.filters__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.filters__foot .link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+}
+.filters__more summary {
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.filters__more summary::-webkit-details-marker {
+  display: none;
+}
+.filters__more[open] summary svg {
+  transform: rotate(90deg);
+}
+.filters .saved-item {
+  padding-left: 14px;
+}
+.filters .saved-item__text {
+  flex: 1;
 }
 .chip-row {
   display: flex;
@@ -57,40 +132,11 @@
   border-radius: 22px;
 }
 
-.search-tools {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: -12px;
-}
-.search-tools__more {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.search-idle {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-.search-idle__head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.search-idle__head h2 {
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--c-muted);
-}
 .recent-chip {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
-  border-radius: 20px;
+  border-radius: 22px;
   border: 1px solid var(--c-line);
   background: var(--c-surface);
 }
@@ -98,12 +144,12 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 40px;
+  min-height: 42px;
   padding: 0 4px 0 12px;
   border: 0;
   background: none;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 600;
 }
 .recent-chip__main svg {
   color: var(--c-muted);
@@ -133,28 +179,6 @@
   border: 1px solid var(--c-line);
   background: var(--c-surface);
 }
-.saved-item__main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  border: 0;
-  background: none;
-  text-align: left;
-}
-.saved-item__icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--c-green-soft);
-  color: var(--c-green);
-  flex-shrink: 0;
-}
 .saved-item__text {
   display: flex;
   flex-direction: column;
@@ -179,6 +203,12 @@
   gap: 4px;
   margin-top: -8px;
 }
+.results__head {
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
 .results__fix {
   font-size: 13px;
   color: var(--c-muted);
@@ -193,19 +223,45 @@
   border-radius: 3px;
   padding: 0 2px;
 }
-.save-filter {
-  margin-top: 14px;
-  min-height: 48px;
+
+/* Cerca con il codice a barre (IMPR-031) */
+.found {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border-radius: 14px;
-  border: 1px dashed var(--c-line);
-  background: none;
-  color: var(--c-green);
-  font-size: 14px;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--c-surface-2);
+}
+.found--yes {
+  background: var(--c-green-soft);
+}
+.found__text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  color: var(--c-text-2);
+}
+.found__text b {
+  display: block;
+  margin-bottom: 4px;
+  font: 600 21px/1.2 var(--font-display);
+  color: var(--c-text);
+}
+.found__text > span {
+  display: block;
+}
+.found__text > .found__where {
+  margin-top: 8px;
+  display: flex;
+  gap: 6px;
   font-weight: 600;
+  line-height: 1.3;
+  color: var(--c-green);
+}
+.found__where svg {
+  flex-shrink: 0;
 }
 
 /* Mostrami dov'è (IMPR-006) */

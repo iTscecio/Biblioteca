@@ -16,12 +16,38 @@ export type AgeFilterId = (typeof AGE_FILTERS)[number]['id']
 /** Posizione: una stanza, oppure i libri senza posizione. */
 export type PlaceFilter = { roomId: string } | { unplaced: true }
 
+/**
+ * Filtri scelti. Nello stesso gruppo basta una delle scelte («Gialli» o «Fantasy»),
+ * tra gruppi diversi devono valere tutti (IMPR-032).
+ */
 export interface SearchFilters {
-  genre?: string
-  age?: AgeFilterId
-  status?: ReadingStatus
-  publisher?: string
-  place?: PlaceFilter
+  genre?: string[]
+  age?: AgeFilterId[]
+  status?: ReadingStatus[]
+  publisher?: string[]
+  place?: PlaceFilter[]
+}
+export const FILTER_KEYS = ['genre', 'age', 'status', 'publisher', 'place'] as const
+export type FilterKey = (typeof FILTER_KEYS)[number]
+
+/** Prima della 0.7.3 ogni gruppo aveva una scelta sola, senza elenco: i filtri salvati e i backup vecchi valgono ancora. */
+export function upgradeFilters(raw: unknown): SearchFilters {
+  const old = (raw ?? {}) as Record<string, unknown>
+  const out: Record<string, unknown[]> = {}
+  for (const k of FILTER_KEYS) {
+    const list = (Array.isArray(old[k]) ? (old[k] as unknown[]) : [old[k]]).filter(Boolean)
+    if (list.length) out[k] = list
+  }
+  return out as SearchFilters
+}
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+export const isChosen = (f: SearchFilters, key: FilterKey, value: unknown) => !!(f[key] as unknown[] | undefined)?.some((v) => same(v, value))
+
+/** Aggiunge la scelta, oppure la toglie se c'era già. */
+export function toggleFilter(f: SearchFilters, key: FilterKey, value: unknown): SearchFilters {
+  const list = (f[key] ?? []) as unknown[]
+  return upgradeFilters({ ...f, [key]: isChosen(f, key, value) ? list.filter((v) => !same(v, value)) : [...list, value] })
 }
 
 export interface SearchResult {
@@ -38,8 +64,10 @@ export interface SearchOutcome {
   correctedTo?: string
 }
 
+export const countFilters = (f: SearchFilters) => FILTER_KEYS.reduce((n, k) => n + (f[k]?.length ?? 0), 0)
+
 export function hasActiveFilters(f: SearchFilters): boolean {
-  return !!(f.genre || f.age || f.status || f.publisher || f.place)
+  return countFilters(f) > 0
 }
 
 /** Distanza di modifica (Levenshtein) con uscita anticipata oltre `limit`. */
@@ -67,22 +95,18 @@ function tolerance(word: string): number {
 }
 
 function matchesFilters(b: Book, f: SearchFilters, unitRoom: Map<string, string>): boolean {
-  if (f.genre && normalizeText(b.genre ?? '') !== normalizeText(f.genre)) return false
-  if (f.status && b.readingStatus !== f.status) return false
-  if (f.publisher && normalizeText(b.publisher ?? '') !== normalizeText(f.publisher)) return false
-  if (f.age) {
-    const a = AGE_FILTERS.find((x) => x.id === f.age)
-    if (!a) return false
+  const text = (list: string[] | undefined, value?: string) => !list?.length || list.some((x) => normalizeText(x) === normalizeText(value ?? ''))
+  if (!text(f.genre, b.genre) || !text(f.publisher, b.publisher)) return false
+  if (f.status?.length && !(b.readingStatus && f.status.includes(b.readingStatus))) return false
+  if (f.age?.length) {
     if (b.ageMin == null && b.ageMax == null) return false
     const min = b.ageMin ?? 0
     const max = b.ageMax ?? 99
-    if (min > a.max || max < a.min) return false
+    if (!AGE_FILTERS.some((a) => f.age!.includes(a.id) && min <= a.max && max >= a.min)) return false
   }
-  if (f.place) {
+  if (f.place?.length) {
     const room = b.unitId ? unitRoom.get(b.unitId) : undefined
-    if ('unplaced' in f.place) {
-      if (room) return false
-    } else if (room !== f.place.roomId) return false
+    if (!f.place.some((p) => ('unplaced' in p ? !room : room === p.roomId))) return false
   }
   return true
 }
@@ -155,17 +179,22 @@ function capitalize(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
-/** Descrizione breve di una combinazione: «Ragazzi · 10–14 anni · Da leggere». */
-export function describeFilters(query: string, f: SearchFilters, rooms: Room[], statusLabels: Record<string, string>): string {
-  const parts: string[] = []
-  if (query.trim()) parts.push(`«${query.trim()}»`)
-  if (f.genre) parts.push(f.genre)
-  if (f.age) {
-    const a = AGE_FILTERS.find((x) => x.id === f.age)
-    if (a) parts.push(a.id === 'adulti' ? 'Adulti' : `${a.label} anni`)
+/** Nome di una scelta, come si legge nei gettoni. */
+export function filterLabel(key: FilterKey, value: unknown, rooms: Room[], statusLabels: Record<string, string>): string {
+  if (key === 'age') {
+    const a = AGE_FILTERS.find((x) => x.id === value)
+    return !a ? '' : a.id === 'adulti' ? a.label : `${a.label} anni`
   }
-  if (f.status) parts.push(statusLabels[f.status])
-  if (f.publisher) parts.push(f.publisher)
-  if (f.place) parts.push('unplaced' in f.place ? 'Senza posizione' : (rooms.find((r) => r.id === (f.place as { roomId: string }).roomId)?.name ?? 'Stanza'))
-  return parts.join(' · ')
+  if (key === 'status') return statusLabels[value as string] ?? ''
+  if (key === 'place') {
+    const p = value as PlaceFilter
+    return 'unplaced' in p ? 'Senza posizione' : (rooms.find((r) => r.id === p.roomId)?.name ?? 'Stanza')
+  }
+  return String(value)
+}
+
+/** Descrizione breve di una combinazione: «Ragazzi o Fantasy · 10–14 anni · Da leggere». */
+export function describeFilters(query: string, f: SearchFilters, rooms: Room[], statusLabels: Record<string, string>): string {
+  const groups = FILTER_KEYS.map((k) => (f[k] ?? []).map((v) => filterLabel(k, v, rooms, statusLabels)).join(' o '))
+  return [query.trim() && `«${query.trim()}»`, ...groups].filter(Boolean).join(' · ')
 }

@@ -17,6 +17,10 @@ import { formatIsbn } from '../lib/isbn'
 import './form.css'
 
 
+/** Dati già trovati (per esempio dal codice a barre) con cui aprire il modulo di un libro nuovo. */
+export type FormPrefill = Partial<Pick<Book, 'title' | 'author' | 'publisher' | 'genre' | 'isbn' | 'clubCode' | 'year' | 'pages'>>
+type FormState = { from?: string; book?: FormPrefill } | null
+
 type Draft = {
   title: string
   author: string
@@ -42,7 +46,7 @@ const toNum = (s: string) => {
   return Number.isFinite(n) ? n : NaN
 }
 
-function fromBook(b: Book): Draft {
+function fromBook(b: Omit<Book, 'id' | 'copies' | 'createdAt' | 'updatedAt'>): Draft {
   return {
     title: b.title,
     author: b.author,
@@ -70,7 +74,9 @@ export function BookFormPage() {
   const navigate = useNavigate()
   const toast = useToast()
 
-  const [draft, setDraft] = useState<Draft>(EMPTY)
+  const { state } = useLocation() as { state: FormState }
+  const prefill = editing ? undefined : state?.book
+  const [draft, setDraft] = useState<Draft>(() => (prefill ? fromBook({ title: '', author: '', ...prefill }) : EMPTY))
   const [loaded, setLoaded] = useState(!editing)
   const [errors, setErrors] = useState<BookErrors>({})
   const [newCover, setNewCover] = useState<Blob | null>(null)
@@ -81,7 +87,6 @@ export function BookFormPage() {
   const [dupes, setDupes] = useState<Book[]>([])
   const [saving, setSaving] = useState(false)
   const [placed, setPlaced] = useState<string>()
-  const { state } = useLocation()
   const fileRef = useRef<HTMLInputElement>(null)
   const newCoverUrl = useObjectUrl(newCover ?? undefined)
 
@@ -140,6 +145,7 @@ export function BookFormPage() {
     slot: draft.position.slot,
     coverId,
     copies: existing?.copies,
+    ...(prefill?.clubCode ? { clubCode: prefill.clubCode } : {}),
   })
 
   const { warnings } = validateBook(toInput())
@@ -203,7 +209,7 @@ export function BookFormPage() {
   }
 
   const cancel = () => {
-    if ((state as { from?: string } | null)?.from === 'card') zoomOut('mano', () => navigate(-1))
+    if (state?.from === 'card') zoomOut('mano', () => navigate(-1))
     else if (window.history.length > 1) navigate(-1)
     else navigate('/')
   }

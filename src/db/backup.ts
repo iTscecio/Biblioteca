@@ -1,5 +1,6 @@
 import { db } from './db'
 import type { Book, Cover, Room, SavedFilter, Unit } from './types'
+import { upgradeFilters } from '../lib/search'
 import { normalizeText } from '../lib/text'
 import { getJsonPref, setJsonPref } from '../lib/prefs'
 
@@ -113,8 +114,9 @@ export async function mergeBackup(b: Backup): Promise<number> {
     }
     for (const f of b.savedFilters) {
       if (filters.some((x) => x.id === f.id || x.name === f.name)) continue
-      const place = f.filters.place
-      await db.savedFilters.add(place && 'roomId' in place ? { ...f, filters: { ...f.filters, place: { roomId: roomId.get(place.roomId) ?? place.roomId } } } : f)
+      const old = upgradeFilters(f.filters)
+      const place = old.place?.map((p) => ('roomId' in p ? { roomId: roomId.get(p.roomId) ?? p.roomId } : p))
+      await db.savedFilters.add({ ...f, filters: upgradeFilters({ ...old, place }) })
     }
     const ids = new Set(books.map((x) => x.id))
     const isbns = new Set(books.map((x) => x.isbn).filter(Boolean))
