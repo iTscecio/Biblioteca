@@ -11,6 +11,8 @@ import { StructurePage } from './pages/StructurePage'
 import { SelectPage } from './pages/SelectPage'
 import { CodiciPage } from './pages/CodiciPage'
 import { BackupPage } from './pages/BackupPage'
+import { DuplicatesPage } from './pages/DuplicatesPage'
+import { StatsPage } from './pages/StatsPage'
 
 export function App() {
   return (
@@ -32,6 +34,8 @@ export function App() {
         <Route path="seleziona" element={<SelectPage />} />
         <Route path="codici" element={<CodiciPage />} />
         <Route path="backup" element={<BackupPage />} />
+        <Route path="doppioni" element={<DuplicatesPage />} />
+        <Route path="statistiche" element={<StatsPage />} />
       </Route>
     </Routes>
   )

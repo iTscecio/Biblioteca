@@ -32,6 +32,8 @@ export interface Book {
   coverId?: string
   /** Numero di copie possedute (almeno 1). */
   copies: number
+  /** Libri uguali che l'utente ha confermato come copie vere: il controllo doppioni non li propone più (IMPR-023). */
+  distinctFrom?: string[]
   /** Libro di esempio, rimovibile con un tocco. */
   sample?: boolean
   createdAt: number

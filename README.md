@@ -39,7 +39,7 @@ React 19 + TypeScript + Vite · PWA (`vite-plugin-pwa`) · dati salvati sul disp
 | 0.6.2 | Più semplice, più comoda | Tolta la foto dello scaffale, modifica di più libri, completa dal codice, promemoria del backup |
 | 0.7.0 | Nuova grafica | Una schermata principale con quattro sezioni, senza barra in basso |
 | 0.7.1 | Aggiungere meglio | Ripiano ben in vista mentre si inquadrano i codici, animazioni inserendo a mano |
-| 0.8.0 | Profilo | Elenco per Excel, statistiche, controllo doppioni |
+| 0.7.2 | Profilo più ricco | Controllo doppioni, statistiche, elenco per Excel |
 | 1.0.0 | Prima versione completa | Rifinitura iPhone, accessibilità, prestazioni |
 
 ## Regole

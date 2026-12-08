@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { SectionHeader } from '../components/SectionHeader'
 import { Icon } from '../components/Icon'
@@ -8,6 +8,7 @@ import { useBooks, useUnits } from '../db/hooks'
 import { removeSamples } from '../db/sample'
 import { getStorageState, isInstalled, requestPersistentStorage, type StorageState } from '../lib/storage'
 import { lastBackupLabel } from '../db/backup'
+import { duplicateGroups } from '../db/duplicates'
 import { APP_NAME, APP_VERSION } from '../lib/version'
 import './pages.css'
 import './sections.css'
@@ -27,6 +28,7 @@ export function ProfilePage() {
   const books = useBooks()
   const units = useUnits()
   const toast = useToast()
+  const doubles = useMemo(() => books && duplicateGroups(books).length, [books])
   const samples = books?.filter((b) => b.sample).length ?? 0
 
   useEffect(() => {
@@ -77,6 +79,17 @@ export function ProfilePage() {
       <div className="drawers">
         <div className="drawers__top" />
         <div className="drawers__body">
+          <Link to="/statistiche" className="drawer">
+            <span className="drawer__label">
+              <b>Statistiche</b>Letti e generi
+            </span>
+          </Link>
+          <Link to="/doppioni" className="drawer">
+            <span className="drawer__label">
+              <b>Doppioni</b>
+              {doubles == null ? '…' : doubles ? `${doubles} da controllare` : 'Tutto a posto'}
+            </span>
+          </Link>
           <Link to="/struttura" className="drawer">
             <span className="drawer__label">
               <b>Struttura</b>Stanze e mobili

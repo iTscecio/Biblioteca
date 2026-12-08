@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { ConfirmSheet, Sheet } from '../components/Sheet'
 import { useToast } from '../components/Toast'
-import { useBooks } from '../db/hooks'
+import { useBooks, useRooms, useUnits } from '../db/hooks'
 import { BackupError, createBackup, lastBackupLabel, markBackupDone, mergeBackup, parseBackup, replaceWithBackup, type Backup } from '../db/backup'
+import { booksCsv } from '../lib/csv'
+import { download, shareFile } from '../lib/share'
 import { pluralBooks } from '../lib/text'
 import './codici.css'
 
@@ -12,6 +14,8 @@ export function BackupPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const books = useBooks()
+  const rooms = useRooms()
+  const units = useUnits()
   const [last, setLast] = useState(lastBackupLabel)
   const [busy, setBusy] = useState(false)
   /** Backup già preparato, in attesa di un altro tocco per aprire Condividi. */
@@ -80,6 +84,23 @@ export function BackupPage() {
     }
   }
 
+  /** Elenco per Excel (IMPR-021): senza i libri di esempio. */
+  async function exportList() {
+    if (!books || !rooms || !units) return
+    const own = books.filter((b) => !b.sample)
+    if (!own.length) return toast('Aggiungi prima un libro')
+    setError(undefined)
+    setBusy(true)
+    try {
+      if (await shareFile(booksCsv(own, units, rooms))) toast(`Elenco creato: ${pluralBooks(own.length)}`)
+    } catch (e) {
+      console.error(e)
+      setError('Non sono riuscito a creare l’elenco. Riprova.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const here = books?.length ?? 0
   return (
     <div className="page-enter">
@@ -118,6 +139,14 @@ export function BackupPage() {
           <Icon name="chevron" size={18} />
         </button>
         <input ref={input} type="file" accept=".json,application/json" hidden onChange={pick} data-testid="backup-file" />
+        <h2 className="backup__title">Elenco per Excel</h2>
+        <button type="button" className="option option--link backup__option pressable" disabled={busy} onClick={exportList}>
+          <span className="option__body">
+            <span className="option__title">Esporta l’elenco dei libri</span>
+            <span className="option__text">Una tabella da aprire con Excel o Numbers. Non sostituisce il backup.</span>
+          </span>
+          <Icon name="chevron" size={18} />
+        </button>
       </div>
 
       <Sheet open={step === 'choose'} onClose={() => setStep(undefined)} title="Ripristinare questo backup?">
@@ -147,13 +176,4 @@ export function BackupPage() {
       />
     </div>
   )
-}
-
-function download(file: File) {
-  const url = URL.createObjectURL(file)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = file.name
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }

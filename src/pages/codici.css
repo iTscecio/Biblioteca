@@ -147,6 +147,10 @@
   font-size: 15px;
   line-height: 1.4;
 }
+.backup__title {
+  margin: 8px 0 -8px;
+  font-size: 20px;
+}
 .backup__option {
   width: 100%;
   text-align: left;
